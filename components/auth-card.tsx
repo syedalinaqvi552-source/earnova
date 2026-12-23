@@ -1,0 +1,1 @@
+export const AuthCard = ({ title, text, children }: { title: string; text?: React.ReactNode; children: React.ReactNode }) => <div className="wrap max-w-lg py-14"><div className="card p-7 sm:p-9"><h1 className="text-3xl font-extrabold">{title}</h1>{text && <p className="mt-2 text-muted">{text}</p>}<div className="mt-7">{children}</div></div></div>;

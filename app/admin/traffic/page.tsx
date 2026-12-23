@@ -1,0 +1,17 @@
+import Link from "next/link";
+import { one, q } from "@/lib/db";
+import { requireAdmin } from "@/lib/security";
+import { Bars, Stat } from "@/components/bars";
+export default async function Page({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+  await requireAdmin();
+  const d = [7, 30, 90].includes(Number((await searchParams).days)) ? Number((await searchParams).days) : 30, since = "created_at > current_date - $1::int";
+  const [t, series, outs, pages, refs, geo, plats] = await Promise.all([
+    one(`select (select count(*)::int from page_views where ${since}) views, (select count(*)::int from (select distinct visitor, created_at::date from page_views where ${since}) x) visits, (select count(*)::int from outbound_clicks where ${since}) clicks, (select count(*)::int from outbound_clicks where ${since} and affiliate) aff, (select count(*)::int from users where ${since}) users`, [d]),
+    q<{ k: string; v: number }>("select to_char(g,'DD Mon') k, count(distinct p.visitor)::int v from generate_series(current_date - ($1::int - 1), current_date, '1 day') g left join page_views p on p.created_at::date = g::date group by g order by g", [d]),
+    q<{ k: string; v: number }>("select to_char(g,'DD Mon') k, count(p.id)::int v from generate_series(current_date - ($1::int - 1), current_date, '1 day') g left join outbound_clicks p on p.created_at::date = g::date group by g order by g", [d]),
+    q(`select path k, count(*)::int v from page_views where ${since} group by 1 order by 2 desc limit 15`, [d]), q(`select referrer k, count(*)::int v from page_views where referrer <> '' and ${since} group by 1 order by 2 desc limit 15`, [d]), q(`select country k, count(distinct visitor)::int v from page_views where country <> '' and ${since} group by 1 order by 2 desc limit 15`, [d]),
+    q(`select p.name k, count(*)::int v, count(distinct o.visitor)::int u from outbound_clicks o join platforms p on p.id = o.platform_id where o.${since} group by 1 order by 2 desc limit 15`, [d]),
+  ]);
+  const list = (title: string, rows: any[], empty: string) => <section><h2 className="mb-2 text-lg font-bold">{title}</h2>{rows.length ? <ul>{rows.map((r) => <li key={r.k} className="flex justify-between gap-4 border-t border-line py-2 text-[15px]"><span className="truncate">{r.k}</span><b className="tabular-nums">{r.v}</b></li>)}</ul> : <p className="text-muted">{empty}</p>}</section>;
+  return <><div className="mb-8 flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-extrabold">Traffic</h1><p className="flex gap-1">{[7, 30, 90].map((x) => <Link key={x} href={`?days=${x}`} aria-current={x === d ? "page" : undefined} className={`btn btn-sm ${x === d ? "btn-ink" : "btn-line"}`}>{x} days</Link>)}</p></div><div className="mb-10 grid grid-cols-2 gap-6 md:grid-cols-5"><Stat label="Daily visitors, summed" value={t!.visits} /><Stat label="Page views" value={t!.views} /><Stat label="Outbound clicks" value={t!.clicks} /><Stat label="Affiliate clicks" value={t!.aff} /><Stat label="New users" value={t!.users} /></div><div className="mb-12 grid gap-10 lg:grid-cols-2"><Bars data={series} label="Visitors per day" /><Bars data={outs} label="Outbound clicks per day" /></div><div className="grid gap-10 md:grid-cols-2">{list("Outbound clicks by platform", plats, "No clicks yet.")}{list("Pages", pages, "No views yet.")}{list("Referring websites", refs, "No referrals yet.")}{list("Countries", geo, "Country data appears when the host provides it, for example Vercel or Cloudflare.")}</div></>;
+}

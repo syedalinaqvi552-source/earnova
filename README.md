@@ -1,1 +1,130 @@
-# earnova
+# Earnova.ai
+
+A free, global directory of online earning platforms. Visitors can search by country, payout method, skill and experience, use a rule-based finder, and keep a personal dashboard. The owner runs everything from an admin panel.
+
+Built with Next.js, React, TypeScript, Tailwind CSS and PostgreSQL (Supabase, Neon or any other host). No paid API is needed.
+
+## Run it on your computer
+
+You need Node.js 20.9 or newer.
+
+1. Install the packages:
+
+   ```bash
+   npm install
+   ```
+
+2. Create your settings file:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Open `.env` and set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10 characters or more).
+
+4. Start the site, then open http://localhost:3000 and sign in with those details:
+
+   ```bash
+   npm run dev
+   ```
+
+You do not need a database for this. With `DATABASE_URL` empty, the app creates an embedded one in `.data/` and loads the starter directory. The first page takes a few seconds while that happens.
+
+## Put it online for free
+
+### 1. Create the database (Supabase)
+
+1. Create a free project at supabase.com and choose a database password.
+2. Open **Connect** and copy the **Transaction pooler** connection string. Replace the password placeholder in it.
+3. Put it in your local `.env` as `DATABASE_URL`, with your admin email and password, then run:
+
+   ```bash
+   npm run db:setup
+   ```
+
+   This creates the tables, loads the directory and creates your admin account. You can run it again safely.
+
+   If it reports a certificate error, set `DATABASE_SSL_NO_VERIFY=1`. The connection stays encrypted, but the server's identity is not checked.
+
+Neon works the same way: copy its pooled connection string. Row level security is switched on for every table with no public policies, so Supabase's public API cannot read your data. The app connects directly to PostgreSQL.
+
+### 2. Deploy the site (Vercel)
+
+1. Put this folder in a private GitHub repository.
+2. On vercel.com choose **Add New > Project** and import it.
+3. Add these environment variables:
+
+   | Name | Value |
+   | --- | --- |
+   | `DATABASE_URL` | The connection string from step 1 |
+   | `SITE_URL` | Your address, for example `https://earnova.ai` |
+   | `APP_SECRET` | Output of `openssl rand -hex 32` |
+   | `CRON_SECRET` | A second random value |
+
+4. Deploy, open `/login`, and finish the list on the admin overview page.
+
+`vercel.json` runs maintenance once a day. Vercel sends `CRON_SECRET` with that request automatically.
+
+**Check the hosting plan before you earn from the site.** Vercel's free Hobby plan is limited to personal, non-commercial use, and advertising or affiliate links count as commercial. Read the current terms and either upgrade or host elsewhere before turning monetization on. Free tiers also have size limits and may pause an idle database.
+
+### Other hosts
+
+Any server that runs Node.js works:
+
+```bash
+npm ci && npm run build && npm start
+```
+
+Put HTTPS in front of it, because sign-in cookies need it. Your proxy should set `X-Real-IP` itself and not pass on the visitor's own value, since rate limits use it. Call `/api/cron` daily with the header `Authorization: Bearer <CRON_SECRET>`.
+
+## Email
+
+Set the `SMTP_*` and `MAIL_FROM` variables to send confirmation and password reset emails. Any SMTP provider works. Without email, open **Admin > Users**, choose a person and create a reset link for them.
+
+Newsletter addresses are collected and can be exported. The app does not send newsletters itself: import the CSV into a mailing service, and include each person's right to unsubscribe.
+
+## How facts are labelled
+
+| Label | Meaning |
+| --- | --- |
+| Verified | Taken from the platform's own website, with the source saved on the listing |
+| Estimated (or "reported") | Comes from another source |
+| Unverified | Nobody has confirmed it yet |
+
+The starter data was researched on 23 December 2026. **Facts marked verified were read as search-engine excerpts of official pages, not by opening each page**, because the build environment could not open those sites. Most listings are still unverified. Go through them in **Admin > Links and duplicates**, starting with the platforms you want to promote.
+
+Hourly figures used by the earning filter and the finder are editorial estimates worked out from published rates.
+
+## Daily work
+
+- **Review queue**: visitor suggestions and corrections. Nothing is published without approval.
+- **Links and duplicates**: checks links, finds duplicates and lists what needs verifying. A site that refuses robots is reported as "blocks robots", not as broken, and the checker does not try to get around that.
+- **Import and export**: CSV or JSON, with a preview. `docs/sample-import.csv` is an example.
+- **Settings**: site details, advertising, referral program and maintenance limits.
+
+## Before you launch
+
+- Have someone qualified review the privacy policy, terms and disclosures. They are starting points, not legal advice.
+- Fill in the contact email and legal name in **Settings**.
+- Read `docs/MONETIZATION.md` before enabling ads, affiliate links or payouts.
+
+## Tests
+
+```bash
+npm test
+```
+
+The browser test covers sign-up, dashboards, admin, ads and referrals. It needs a running site with a new, empty database, because it creates and changes data. Instructions are at the top of `tests/e2e.mjs`.
+
+## Where things are
+
+| Path | Contents |
+| --- | --- |
+| `app/` | Pages, routes and server actions |
+| `components/` | Shared interface parts |
+| `lib/` | Database access, search, finder, security, referrals, maintenance |
+| `db/schema.sql` | Database schema |
+| `db/seed/` | Starter directory, countries, categories and guides |
+| `docs/` | Monetization, finder and import notes |
+
+Photos in `public/img` come from Pixabay under the Pixabay Content License. Fonts are Bricolage Grotesque and Instrument Sans, both under the SIL Open Font License. Platform names and logos belong to their owners.

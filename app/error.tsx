@@ -1,0 +1,2 @@
+"use client";
+export default function ErrorPage({ reset }: { error: Error; reset: () => void }) { return <div className="wrap max-w-3xl py-20"><div className="card px-6 py-12 text-center"><h1 className="text-2xl font-bold">This page could not load</h1><p className="mt-2 text-muted">The server had a problem. Try again in a moment.</p><button className="btn btn-go mt-5" onClick={reset}>Try again</button></div></div>; }

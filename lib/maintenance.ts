@@ -1,0 +1,45 @@
+import { q } from "./db";
+import { getSettings } from "./settings";
+import { checkLinks } from "./links";
+import { settleReferrals } from "./referrals";
+import { domainOf, nameKey } from "./listing";
+import { bust } from "./cache";
+
+export async function runMaintenance() {
+  const s = await getSettings();
+  const expired = await q("update campaigns set status = 'expired' where status = 'active' and expires_at < current_date returning id");
+  const sponsored = await q("update platforms set sponsored = false where sponsored and sponsored_until < current_date returning id");
+  await q("delete from sessions where expires_at < now()");
+  await q("delete from tokens where expires_at < now()");
+  await q("delete from rate_limits where resets_at < now()");
+  await q("delete from page_views where created_at < now() - interval '400 days'");
+  const referrals = await settleReferrals();
+  const links = await checkLinks(40);
+  const stale = await q("select id from platforms where status = 'active' and last_verified_at < current_date - $1::int", [Number(s.stale_days) || 120]);
+  bust();
+  return { campaignsExpired: expired.length, sponsorshipsEnded: sponsored.length, referralsSettled: referrals, needReverification: stale.length, links };
+}
+
+type Slim = { id: number; name: string; website_url: string };
+const SHARED = new Set(["google.com", "amazon.com", "facebook.com", "apple.com", "youtube.com", "tiktok.com"]);
+/** Groups listings that share a domain or a near-identical name. */
+export function groupDuplicates<T extends Slim>(rows: T[]) {
+  const groups = new Map<string, T[]>();
+  const put = (k: string, r: T) => groups.set(k, [...(groups.get(k) ?? []), r]);
+  for (const r of rows) {
+    const d = domainOf(r.website_url);
+    if (d && !SHARED.has(d)) put(`Same website: ${d}`, r);
+    const n = nameKey(r.name);
+    if (n.length > 2) put(`Similar name: ${n}`, r);
+  }
+  const seen = new Set<string>();
+  return [...groups].filter(([, g]) => {
+    const key = g.map((x) => x.id).sort().join();
+    return g.length > 1 && !seen.has(key) && seen.add(key);
+  }).map(([reason, items]) => ({ reason, items }));
+}
+export async function findSimilar(name: string, url: string, notId = 0) {
+  const rows = await q<Slim & { slug: string; status: string }>("select id, name, website_url, slug, status from platforms where id <> $1", [notId]);
+  const d = domainOf(url), n = nameKey(name);
+  return rows.filter((r) => (d && domainOf(r.website_url) === d) || (n.length > 2 && nameKey(r.name) === n));
+}

@@ -1,0 +1,1 @@
+export default function L({ children }: { children: React.ReactNode }) { return <div className="wrap max-w-[820px] py-12"><div className="prose [&>h1]:mb-6 [&>h1]:text-4xl [&>h1]:font-extrabold sm:[&>h1]:text-5xl">{children}</div></div>; }

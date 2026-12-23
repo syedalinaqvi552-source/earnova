@@ -1,0 +1,62 @@
+import "./globals.css";
+import type { Metadata, Viewport } from "next";
+import Link from "next/link";
+import { getSettings, siteUrl } from "@/lib/settings";
+import { getUser } from "@/lib/security";
+import { getCategories, getCountries } from "@/lib/platforms";
+import { one } from "@/lib/db";
+import { Header } from "@/components/chrome";
+import { ActionForm, Beacon, Consent, ConsentLink, Submit } from "@/components/client";
+import { AdSlot } from "@/components/ad-slot";
+import { Mark } from "@/components/icons";
+import { JsonLd } from "@/components/ui";
+import { subscribe } from "./actions/user";
+
+export const dynamic = "force-dynamic";
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ffffff" }, { media: "(prefers-color-scheme: dark)", color: "#0B1120" }] };
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings();
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: { default: `${s.site_name}: find real ways to earn online`, template: `%s | ${s.site_name}` },
+    description: "A free global directory of online earning platforms. Search by country, skill and payout method, and see which details are verified.",
+    openGraph: { type: "website", siteName: s.site_name }, twitter: { card: "summary_large_image" },
+    verification: { google: s.google_verification || undefined, other: s.bing_verification ? { "msvalidate.01": s.bing_verification } : undefined },
+  };
+}
+const theme = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
+
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const [s, user, cats, countries] = await Promise.all([getSettings(), getUser(), getCategories(), getCountries()]);
+  const unread = user ? (await one<{ n: number }>("select count(*)::int n from notifications where user_id = $1 and read_at is null", [user.id]))!.n : 0;
+  const col = (title: string, links: [string, string][]) => <div><p className="mb-3 font-semibold text-white">{title}</p><ul className="space-y-2">{links.map(([h, t]) => <li key={h + t}><Link href={h} className="hover:text-white hover:underline">{t}</Link></li>)}</ul></div>;
+  const social = ([["social_x", "X"], ["social_instagram", "Instagram"], ["social_youtube", "YouTube"], ["social_linkedin", "LinkedIn"]] as const).filter(([k]) => s[k]);
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: theme }} /></head>
+      <body className="flex min-h-screen flex-col">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-emerald focus:px-4 focus:py-2 focus:text-navy">Skip to content</a>
+        {s.announcement && <p className="bg-violet-soft px-5 py-2 text-center text-sm font-semibold text-violet">{s.announcement}</p>}
+        <Header user={user && { name: user.name, role: user.role }} unread={unread} />
+        <main id="main" className="flex-1">{children}</main>
+        <footer className="mt-20 bg-navy text-[15px] text-slate-300">
+          <div className="wrap grid gap-10 border-b border-white/10 py-12 lg:grid-cols-[1fr_1fr] lg:items-center" id="newsletter">
+            <div><h2 className="text-2xl font-bold text-white">New platforms and guides by email</h2><p className="mt-2 max-w-md">Free, and you can unsubscribe with one click.</p></div>
+            <div><ActionForm action={subscribe}><div className="flex flex-col gap-2 sm:flex-row"><label className="flex-1"><span className="sr-only">Email address</span><input name="email" type="email" required placeholder="you@example.com" className="w-full rounded-full border border-white/20 bg-white/8 px-5 py-2.5 text-white outline-none placeholder:text-slate-400 focus:border-emerald" /></label><input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" /><Submit>Subscribe</Submit></div></ActionForm><AdSlot placement="newsletter" className="mt-4 text-ink" /></div>
+          </div>
+          <div className="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
+            <div><p className="flex items-center gap-2 font-display text-xl font-extrabold text-white"><Mark className="size-7" />{s.site_name}</p><p className="mt-3 max-w-xs">{s.tagline}</p><p className="mt-3 max-w-xs text-sm">We are a directory. We do not hire, pay workers or guarantee income.</p>{social.length > 0 && <p className="mt-4 flex gap-4">{social.map(([k, t]) => <a key={k} href={s[k]} rel="noopener" target="_blank" className="hover:text-white">{t}</a>)}</p>}</div>
+            {col("Popular categories", cats.slice(0, 6).map((c) => [`/category/${c.slug}`, c.name]))}
+            {col("Countries", [...countries.filter((c) => c.popular).sort((a, b) => a.id - b.id).slice(0, 6).map((c) => [`/country/${c.slug}`, c.name] as [string, string]), ["/countries", "All countries"]])}
+            {col("Earnova", [["/about", "About"], ["/how-we-verify", "How we verify"], ["/submit", "Submit a platform"], ["/advertise", "Advertise"], ["/influencers", "Influencer program"], ["/contact", "Contact"]])}
+            {col("Policies", [["/privacy", "Privacy policy"], ["/terms", "Terms of service"], ["/affiliate-disclosure", "Affiliate disclosure"], ["/cookies", "Cookie policy"]])}
+          </div>
+          <div className="wrap flex flex-wrap justify-between gap-3 border-t border-white/10 py-6 text-sm"><span>© {new Date().getFullYear()} {s.legal_entity || s.site_name}</span><ConsentLink /></div>
+        </footer>
+        <Consent needed={["ads_adsense", "ads_monetag", "ads_adsterra"].some((k) => s[k as "ads_adsense"] === "1")} />
+        <Beacon />
+        <JsonLd data={{ "@context": "https://schema.org", "@graph": [{ "@type": "Organization", "@id": `${siteUrl()}/#org`, name: s.site_name, url: siteUrl(), logo: `${siteUrl()}/icon.svg`, sameAs: social.map(([k]) => s[k]) }, { "@type": "WebSite", url: siteUrl(), name: s.site_name, publisher: { "@id": `${siteUrl()}/#org` }, potentialAction: { "@type": "SearchAction", target: `${siteUrl()}/opportunities?q={query}`, "query-input": "required name=query" } }] }} />
+      </body>
+    </html>
+  );
+}

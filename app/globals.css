@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/instrument-sans";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #ffffff; --soft: #f5f7fa; --card: #ffffff; --ink: #0b1120; --muted: #526077; --line: #dde3ec;
+  --go: #047857; --go-soft: #e3f8f0; --violet: #6d3fe0; --violet-soft: #f0eafe; --warn: #8a4b08; --warn-soft: #fdf1dc; --bad: #b42318; --bad-soft: #fdeceb;
+  color-scheme: light;
+}
+.dark {
+  --bg: #0b1120; --soft: #0f172a; --card: #131c31; --ink: #f3f6fb; --muted: #a3b0c5; --line: #26324b;
+  --go: #34d399; --go-soft: #0c2f2b; --violet: #b79bff; --violet-soft: #241b45; --warn: #f5c06a; --warn-soft: #33260e; --bad: #ff9a90; --bad-soft: #3a1a1c;
+  color-scheme: dark;
+}
+@theme inline {
+  --color-bg: var(--bg); --color-soft: var(--soft); --color-card: var(--card); --color-ink: var(--ink); --color-muted: var(--muted); --color-line: var(--line);
+  --color-go: var(--go); --color-go-soft: var(--go-soft); --color-violet: var(--violet); --color-violet-soft: var(--violet-soft);
+  --color-warn: var(--warn); --color-warn-soft: var(--warn-soft); --color-bad: var(--bad); --color-bad-soft: var(--bad-soft);
+  --color-navy: #0b1120; --color-emerald: #10b981; --color-purple: #8b5cf6;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Instrument Sans Variable", sans-serif;
+}
+@layer base {
+  .grid > * { min-width: 0; }
+  * { border-color: var(--line); }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance; }
+  :focus-visible { outline: 3px solid #8b5cf6; outline-offset: 2px; border-radius: 6px; }
+  button, summary { cursor: pointer; }
+}
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[1200px] px-5 sm:px-8; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-semibold transition duration-200 active:scale-[.98] disabled:pointer-events-none disabled:opacity-50; }
+  .btn-go { @apply bg-emerald text-navy hover:bg-[#2fd09b]; }
+  .btn-ink { @apply bg-ink text-bg hover:opacity-85; }
+  .btn-line { @apply border border-line bg-card text-ink hover:border-ink; }
+  .btn-sm { @apply px-3.5 py-1.5 text-sm; }
+  .input { @apply w-full rounded-xl border border-line bg-card px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-muted focus:border-purple focus:ring-3 focus:ring-purple/25; }
+  .label { @apply mb-1.5 block text-sm font-semibold; }
+  .card { @apply rounded-2xl border border-line bg-card; }
+  .tag { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap; }
+  .link { @apply font-semibold text-go underline decoration-go/35 underline-offset-4 hover:decoration-go; }
+  .prose { @apply text-[17px] leading-[1.75]; }
+  .prose h2 { @apply mt-11 mb-3 text-2xl font-bold; }
+  .prose h3 { @apply mt-8 mb-2 text-xl font-bold; }
+  .prose p, .prose ul, .prose ol, .prose table { @apply my-4; }
+  .prose ul { @apply list-disc pl-6; } .prose ol { @apply list-decimal pl-6; } .prose li { @apply my-1.5; }
+  .prose a { @apply font-semibold text-go underline decoration-go/35 underline-offset-4; }
+  .prose table { @apply block w-full overflow-x-auto text-[15px]; } .prose th, .prose td { @apply border-b border-line px-3 py-2 text-left; }
+  .prose blockquote { @apply rounded-xl bg-soft px-5 py-1; }
+  .tbl { @apply relative w-full text-left text-sm max-sm:block max-sm:overflow-x-auto; } .tbl th { @apply px-3 py-2.5 font-semibold text-muted; } .tbl td { @apply border-t border-line px-3 py-2.5 align-top; }
+}
+/* Departure-board flip used once, in the hero */
+@keyframes flip { from { transform: rotateX(-88deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.flip { animation: flip .5s cubic-bezier(.2, .8, .3, 1) both; transform-origin: top; backface-visibility: hidden; }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.nova { animation: spin-slow 160s linear infinite; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

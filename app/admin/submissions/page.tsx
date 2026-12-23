@@ -1,0 +1,14 @@
+import Link from "next/link";
+import { q } from "@/lib/db";
+import { requireAdmin } from "@/lib/security";
+import { reviewSubmission } from "@/app/actions/admin";
+import { findSimilar } from "@/lib/maintenance";
+import { day } from "@/lib/listing";
+import { Submit } from "@/components/client";
+const KIND: Record<string, string> = { new: "New platform", update: "Correction", report: "Problem report" };
+export default async function Page() {
+  await requireAdmin();
+  const [rows, past] = await Promise.all([q("select s.*, p.slug from submissions s left join platforms p on p.id = s.platform_id where s.status = 'pending' order by s.created_at limit 50"), q("select * from submissions where status <> 'pending' order by reviewed_at desc limit 20")]);
+  const dup = await Promise.all(rows.map((r) => (r.kind === "new" ? findSimilar(r.name, r.website_url) : [])));
+  return <><h1 className="text-3xl font-extrabold">Review queue</h1><p className="mt-1 mb-8 text-muted">Approving a new platform creates a draft for you to complete. Approving a correction opens the listing so you can edit it.</p>{rows.length ? <div className="space-y-4">{rows.map((r, i) => <article key={r.id} className="card p-5"><p className="text-sm text-muted">{KIND[r.kind]}, {day(r.created_at)}{r.is_owner && ", sent by someone who works there"}{r.submitter_email && `, ${r.submitter_email}`}</p><h2 className="mt-1 text-xl font-bold">{r.slug ? <Link href={`/platform/${r.slug}`} target="_blank" className="hover:underline">{r.name}</Link> : r.name}</h2><p className="text-sm break-all"><a href={r.website_url} target="_blank" rel="noopener noreferrer nofollow" className="link">{r.website_url}</a>{r.category_slug && ` in ${r.category_slug}`}</p><p className="mt-3 whitespace-pre-line">{r.details}</p>{r.source_url && <p className="mt-2 text-sm break-all">Source: <a className="link" href={r.source_url} target="_blank" rel="noopener noreferrer nofollow">{r.source_url}</a></p>}{dup[i].length > 0 && <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">Possible duplicate of {dup[i].map((d) => d.name).join(", ")}</p>}<form action={reviewSubmission} className="mt-4 flex flex-wrap gap-2"><input type="hidden" name="id" value={r.id} /><input className="input max-w-sm" name="note" placeholder="Internal note" aria-label="Internal note" /><Submit className="btn btn-go btn-sm" name="verdict" value="approved">Approve and edit</Submit><Submit className="btn btn-line btn-sm" name="verdict" value="rejected">Reject</Submit></form></article>)}</div> : <p className="card p-8 text-center text-muted">The queue is empty.</p>}{past.length > 0 && <section className="mt-12"><h2 className="mb-2 text-xl font-bold">Recently reviewed</h2><table className="tbl"><tbody>{past.map((r) => <tr key={r.id}><td>{KIND[r.kind]}</td><td className="font-semibold">{r.name}</td><td>{r.status}</td><td className="text-muted">{r.admin_note}</td></tr>)}</tbody></table></section>}</>;
+}
