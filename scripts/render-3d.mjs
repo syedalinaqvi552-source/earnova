@@ -16,5 +16,5 @@ const b = await chromium.launch(), p = await b.newPage(); p.on("pageerror", (e) 
 await p.setContent("<body></body>"); await p.addScriptTag({ content: js });
 const save = (n, u) => { const d = Buffer.from(u.split(",")[1], "base64"); writeFileSync(`public/3d/${n}.webp`, d); return d.length; };
 let sum = 0; for (const n of await p.evaluate("names")) if (!only.length || only.includes(n)) sum += save(n, await p.evaluate((x) => shot(x), n));
-if (!only.length || only.includes("globe")) console.log("globe", save("globe", await p.evaluate((x) => globe(x), readFileSync("public/3d/land.bin").toString("base64"))));
+if (!only.length || only.includes("globe")) console.log("globe", save("earth", await p.evaluate((x) => globe(x), readFileSync("public/3d/land.bin").toString("base64"))));
 console.log("models", sum, "bytes"); await b.close();
