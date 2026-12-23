@@ -24,11 +24,11 @@ export const reach = (p: Platform) =>
 
 export function PlatformCard({ p, saved, wide }: { p: Platform; saved?: Set<number>; wide?: boolean }) {
   return (
-    <article className="card group relative flex h-full flex-col p-5 transition duration-300 hover:-translate-y-0.5 hover:border-emerald hover:shadow-[0_14px_34px_-20px_rgba(11,17,32,.45)]">
+    <article data-tilt="4" className="card group relative flex h-full flex-col p-5">
       <div className="flex items-start gap-3">
         <Logo p={p} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-lg font-bold"><Link href={`/platform/${p.slug}`} className="after:absolute after:inset-0 after:rounded-2xl">{p.name}</Link></h3>
+          <h3 className="truncate text-base font-bold tracking-[-.02em] [font-stretch:100%]"><Link href={`/platform/${p.slug}`} className="after:absolute after:inset-0 after:rounded-2xl">{p.name}</Link></h3>
           <p className="truncate text-sm text-muted">{p.cat_names[0]}</p>
         </div>
         <div className="relative z-10"><SaveButton id={p.id} initial={saved?.has(p.id) ?? false} name={p.name} /></div>
@@ -49,7 +49,7 @@ export function PlatformCard({ p, saved, wide }: { p: Platform; saved?: Set<numb
   );
 }
 export const Grid = ({ items, saved }: { items: Platform[]; saved?: Set<number> }) => (
-  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((p) => <PlatformCard key={p.id} p={p} saved={saved} />)}</div>
+  <div data-stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((p) => <PlatformCard key={p.id} p={p} saved={saved} />)}</div>
 );
 export const Row = ({ p, right }: { p: Platform; right?: React.ReactNode }) => (
   <Link href={`/platform/${p.slug}`} className="flex items-center gap-3 border-t border-line py-3.5 transition first:border-0 hover:bg-soft">
@@ -59,8 +59,8 @@ export const Row = ({ p, right }: { p: Platform; right?: React.ReactNode }) => (
 );
 export function Head({ title, text, href, cta, as: T = "h2" }: { title: string; text?: string; href?: string; cta?: string; as?: "h1" | "h2" }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-      <div className="max-w-2xl"><T className={T === "h1" ? "text-4xl font-extrabold sm:text-5xl" : "text-3xl font-bold sm:text-[34px]"}>{title}</T>{text && <p className="mt-3 text-[17px] leading-relaxed text-muted">{text}</p>}</div>
+    <div data-reveal className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+      <div className="max-w-2xl"><T className={T === "h1" ? "text-4xl font-bold sm:text-6xl" : "text-3xl font-bold sm:text-[42px]"}>{title}</T>{text && <p className="mt-3 text-[17px] leading-relaxed text-pretty text-muted">{text}</p>}</div>
       {href && <Link href={href} className="link">{cta}</Link>}
     </div>
   );

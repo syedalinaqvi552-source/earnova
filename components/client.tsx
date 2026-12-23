@@ -60,33 +60,25 @@ export function SearchBox({ initial = "", hero, countries, country }: { initial?
     return () => { clearTimeout(t); c.abort(); };
   }, [v, open]);
   const list = open && hits.length > 0;
+  // The hero prompt types out real searches. It pauses as soon as the field is used.
+  const field = useRef<HTMLInputElement>(null), idea = "Platform, skill or type of work";
+  useEffect(() => {
+    const el = field.current; if (!hero || !el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const words = ["AI training", "video clipping", "Payoneer", "transcription", "online tutoring", "game assets"]; let w = 0, n = 0, back = false, t: ReturnType<typeof setTimeout>;
+    const step = () => { if (document.activeElement === el || el.value) { el.placeholder = idea; t = setTimeout(step, 1500); return; } n += back ? -1 : 1; el.placeholder = `Try “${words[w].slice(0, n)}”`; if (!back && n === words[w].length) { back = true; t = setTimeout(step, 1900); } else if (back && n === 0) { back = false; w = (w + 1) % words.length; t = setTimeout(step, 350); } else t = setTimeout(step, back ? 28 : 75); };
+    t = setTimeout(step, 1800); return () => clearTimeout(t);
+  }, [hero]);
   return (
-    <form action="/opportunities" role="search" className={`relative flex flex-col gap-2 rounded-2xl p-2 sm:flex-row sm:rounded-full ${hero ? "bg-white text-navy shadow-[0_24px_60px_-20px_rgba(0,0,0,.6)]" : "border border-line bg-card"}`} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+    <form action="/opportunities" role="search" className={`relative flex flex-col gap-2 rounded-2xl p-2 sm:flex-row sm:rounded-full ${hero ? "bg-[#130a28] text-ink sm:p-2.5" : "border border-line bg-card"}`} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <label className="flex min-w-0 flex-1 items-center gap-2 pl-3"><Search className="size-5 shrink-0 opacity-60" aria-hidden /><span className="sr-only">Search by platform, skill or type of work</span>
-        <input name="q" value={v} autoComplete="off" maxLength={100} placeholder="Platform, skill or type of work" role="combobox" aria-expanded={list} aria-controls="suggest" aria-activedescendant={at >= 0 ? `s${at}` : undefined}
+        <input ref={field} name="q" value={v} autoComplete="off" maxLength={100} placeholder="Platform, skill or type of work" role="combobox" aria-expanded={list} aria-controls="suggest" aria-activedescendant={at >= 0 ? `s${at}` : undefined}
           onChange={(e) => { setV(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
           onKeyDown={(e) => { if (!list) return; if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setAt((a) => (a + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length); } else if (e.key === "Enter" && at >= 0) { e.preventDefault(); router.push(hits[at].href); setOpen(false); } else if (e.key === "Escape") setOpen(false); }}
           className="w-full bg-transparent py-2.5 text-base outline-none placeholder:opacity-60" /></label>
-      {countries && <label className={`flex items-center border-line sm:border-l ${hero ? "border-slate-200" : ""}`}><span className="sr-only">Country</span><select name="country" defaultValue={country ?? ""} className="w-full bg-transparent px-3 py-2.5 text-base outline-none sm:w-44"><option value="" className="text-navy">Any country</option>{countries.map((c) => <option key={c.code} value={c.code} className="text-navy">{c.name}</option>)}</select></label>}
-      <button className="btn btn-go">Search</button>
-      {list && <ul id="suggest" role="listbox" className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-line bg-card py-1.5 text-ink shadow-xl">{hits.map((h, i) => <li key={h.href} id={`s${i}`} role="option" aria-selected={i === at}><Link href={h.href} tabIndex={-1} className={`flex justify-between gap-4 px-5 py-2.5 ${i === at ? "bg-soft" : "hover:bg-soft"}`}><b className="font-semibold">{h.label}</b><span className="truncate text-sm text-muted">{h.sub}</span></Link></li>)}</ul>}
+      {countries && <label className={`flex items-center border-line sm:border-l `}><span className="sr-only">Country</span><select name="country" defaultValue={country ?? ""} onChange={(e) => dispatchEvent(new CustomEvent("globe:show", { detail: e.target.value }))} className="w-full bg-transparent px-3 py-2.5 text-base outline-none sm:w-44"><option value="" className="bg-pop text-ink">Any country</option>{countries.map((c) => <option key={c.code} value={c.code} className="bg-pop text-ink">{c.name}</option>)}</select></label>}
+      <button className={`btn ${hero ? "bg-[#f5f3ff] text-night hover:bg-cyan" : "btn-go"}`}>Search</button>
+      {list && <ul id="suggest" role="listbox" className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-line bg-pop py-1.5 text-ink shadow-xl">{hits.map((h, i) => <li key={h.href} id={`s${i}`} role="option" aria-selected={i === at}><Link href={h.href} tabIndex={-1} className={`flex justify-between gap-4 px-5 py-2.5 ${i === at ? "bg-soft" : "hover:bg-soft"}`}><b className="font-semibold">{h.label}</b><span className="truncate text-sm text-muted">{h.sub}</span></Link></li>)}</ul>}
     </form>
-  );
-}
-export type BoardRow = { slug: string; name: string; cat: string; pays: string; reach: string };
-/** Hero board: real listings turning over one line at a time. */
-export function Board({ rows }: { rows: BoardRow[] }) {
-  const N = 6; const [shown, set] = useState(rows.slice(0, N)); const st = useRef({ line: 0, next: N, hold: false });
-  useEffect(() => {
-    if (rows.length <= N || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => { const s = st.current; if (s.hold || document.hidden) return; const line = s.line, row = rows[s.next % rows.length]; s.line = (line + 1) % N; s.next++; set((x) => (x.some((y) => y.slug === row.slug) ? x : x.map((y, i) => (i === line ? row : y)))); }, 1900);
-    return () => clearInterval(t);
-  }, [rows]);
-  return (
-    <div className="overflow-hidden rounded-2xl border border-white/12 bg-[#0f1830] text-white shadow-2xl" onMouseEnter={() => (st.current.hold = true)} onMouseLeave={() => (st.current.hold = false)} onFocus={() => (st.current.hold = true)} onBlur={() => (st.current.hold = false)}>
-      <div className="grid grid-cols-[1.25fr_1fr] gap-3 border-b border-white/12 px-5 py-3 text-sm text-slate-300 sm:grid-cols-[1.25fr_1.1fr_1fr]"><span>Platform</span><span className="hidden sm:block">Type of work</span><span>Pays through</span></div>
-      <ul className="[perspective:700px]">{shown.map((r, i) => <li key={i} className="border-b border-white/8 last:border-0"><Link key={r.slug} href={`/platform/${r.slug}`} className="flip grid grid-cols-[1.25fr_1fr] items-center gap-3 px-5 py-3.5 hover:bg-white/5 sm:grid-cols-[1.25fr_1.1fr_1fr]"><span className="flex min-w-0 items-center gap-2.5"><img src={`/logo/${r.slug}`} alt="" width={28} height={28} className="size-7 rounded-md bg-white object-contain p-0.5" /><b className="truncate font-semibold">{r.name}</b></span><span className="hidden truncate text-sm text-slate-300 sm:block">{r.cat}</span><span className="truncate text-sm font-semibold text-[#5fe0b4]">{r.pays}</span></Link></li>)}</ul>
-    </div>
   );
 }
 export function CopyButton({ text }: { text: string }) {

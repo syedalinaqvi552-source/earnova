@@ -15,11 +15,11 @@ export function FilterPanel({ categories, countries, payments, fixed = {} }: { c
   const body = (
     <div className="space-y-5" aria-busy={busy}>
       {!fixed.country && sel("country", "Country", countries, "Any country")}
-      {sp.get("country") && <label className="-mt-2 flex items-start gap-2 text-sm text-muted"><input type="checkbox" className="mt-0.5 size-4 accent-emerald" checked={sp.get("open") === "1"} onChange={(e) => set("open", e.target.checked ? "1" : "")} />Include platforms with unconfirmed countries</label>}
+      {sp.get("country") && <label className="-mt-2 flex items-start gap-2 text-sm text-muted"><input type="checkbox" className="mt-0.5 size-4 accent-neon" checked={sp.get("open") === "1"} onChange={(e) => set("open", e.target.checked ? "1" : "")} />Include platforms with unconfirmed countries</label>}
       {!fixed.category && sel("category", "Category", categories, "All categories")}
       {sel("payment", "Payment method", payments.map((p) => [p, p]), "Any method")}
       {sel("pay", "Earning potential", [["low", "Under $10 an hour"], ["medium", "$10 to $25 an hour"], ["high", "$25 an hour or more"]], "Any level")}
-      <fieldset className="space-y-2.5"><legend className="label">Requirements</legend>{CHECKS.map(([k, t]) => <label key={k} className="flex items-center gap-2.5 text-[15px]"><input type="checkbox" className="size-4.5 accent-emerald" checked={sp.get(k) === "1"} onChange={(e) => set(k, e.target.checked ? "1" : "")} />{t}</label>)}</fieldset>
+      <fieldset className="space-y-2.5"><legend className="label">Requirements</legend>{CHECKS.map(([k, t]) => <label key={k} className="flex items-center gap-2.5 text-[15px]"><input type="checkbox" className="size-4.5 accent-neon" checked={sp.get(k) === "1"} onChange={(e) => set(k, e.target.checked ? "1" : "")} />{t}</label>)}</fieldset>
       {active > 0 && <button type="button" className="link text-sm" onClick={() => go(new URLSearchParams(sp.get("q") ? { q: sp.get("q")! } : {}))}>Clear all filters</button>}
     </div>
   );

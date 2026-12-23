@@ -8,7 +8,7 @@ import { mailEnabled } from "@/lib/mail";
 import { ActionForm, Submit } from "@/components/client";
 export default async function Page() {
   const u = await requireUser("/dashboard/profile"), c = await getCountries(), p = u.prefs;
-  const checks = (name: string, all: string[], on: string[] = []) => <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{all.map((s) => <label key={s} className="flex items-center gap-2.5 text-[15px]"><input type="checkbox" name={name} value={s} defaultChecked={on.includes(s)} className="size-4.5 accent-emerald" />{s}</label>)}</div>;
+  const checks = (name: string, all: string[], on: string[] = []) => <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{all.map((s) => <label key={s} className="flex items-center gap-2.5 text-[15px]"><input type="checkbox" name={name} value={s} defaultChecked={on.includes(s)} className="size-4.5 accent-neon" />{s}</label>)}</div>;
   return (
     <><h1 className="mb-8 text-4xl font-extrabold">Profile and preferences</h1>
       {!u.email_verified && mailEnabled() && <div className="mb-8 rounded-2xl bg-warn-soft p-5 text-warn"><p className="mb-3 font-semibold">Your email address is not confirmed.</p><ActionForm action={resendVerify}><Submit className="btn btn-line btn-sm">Send confirmation email</Submit></ActionForm></div>}

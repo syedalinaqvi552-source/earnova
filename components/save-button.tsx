@@ -20,7 +20,7 @@ export function SaveButton({ id, initial, name, kind = "saved", label }: { id: n
         else if (r.on !== undefined) setOn(r.on);
       })}
       className={label ? "btn btn-line" : "rounded-full p-2 text-muted transition hover:bg-soft hover:text-ink"}>
-      <I className={`size-5 ${shown ? "fill-emerald text-go" : ""}`} aria-hidden />{label && word}
+      <I className={`size-5 ${shown ? "fill-neon text-go" : ""}`} aria-hidden />{label && word}
     </button>
   );
 }

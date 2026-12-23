@@ -14,19 +14,23 @@ export function Header({ user, unread }: { user: { name: string; role: string } 
   const path = usePathname(); const [open, setOpen] = useState(false); const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); btn.current?.focus(); } }; if (open) addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [open]);
+  // The highlight slides from one link to the next as you move through the site or point at the menu.
+  const nav = useRef<HTMLElement>(null), glow = useRef<HTMLSpanElement>(null);
+  const slide = (el?: HTMLElement | null) => { const g = glow.current; if (!g) return; const t = el ?? nav.current?.querySelector<HTMLElement>("[aria-current]"); g.style.opacity = t ? "1" : "0"; if (t) { g.style.width = `${t.offsetWidth}px`; g.style.transform = `translateX(${t.offsetLeft}px)`; } };
+  useEffect(() => slide(), [path]);
   const active = (h: string) => path === h || path.startsWith(h + "/");
   const account = user ? (
-    <><Link href={user.role === "admin" ? "/admin" : "/dashboard"} className="btn btn-ink btn-sm">{user.role === "admin" ? "Admin" : "Dashboard"}{unread > 0 && <span className="rounded-full bg-emerald px-1.5 text-xs text-navy" aria-label={`${unread} unread notifications`}>{unread}</span>}</Link></>
-  ) : (<><Link href="/login" className="btn btn-sm hover:bg-soft">Sign in</Link><Link href="/register" className="btn btn-ink btn-sm">Create free account</Link></>);
+    <><Link href={user.role === "admin" ? "/admin" : "/dashboard"} className="btn btn-ink btn-sm">{user.role === "admin" ? "Admin" : "Dashboard"}{unread > 0 && <span className="rounded-full bg-neon px-1.5 text-xs text-night" aria-label={`${unread} unread notifications`}>{unread}</span>}</Link></>
+  ) : (<><Link href="/login" className="btn btn-sm hover:bg-soft">Sign in</Link><Link href="/register" className="btn btn-go btn-sm">Join free</Link></>);
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/92 backdrop-blur-md">
-      <div className="wrap flex h-16 items-center gap-6">
-        <Link href="/" className="flex items-center gap-2 font-display text-[21px] font-extrabold tracking-tight"><Mark className="size-7" />Earnova<span className="-ml-2 text-go">.ai</span></Link>
-        <nav aria-label="Main" className="hidden gap-1 lg:flex">{NAV.map(([h, t]) => <Link key={h} href={h} aria-current={active(h) ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[15px] font-medium transition ${active(h) ? "bg-soft text-ink" : "text-muted hover:text-ink"}`}>{t}</Link>)}</nav>
+    <header className="site-head sticky top-0 z-40 px-2 pt-2 sm:px-4 sm:pt-3">
+      <div className="bar mx-auto flex h-14 w-full max-w-[1240px] items-center gap-5 rounded-2xl border px-3 pl-4 sm:h-[60px] sm:px-4">
+        <Link href="/" className="font-display flex items-center gap-2 text-[20px] font-bold"><Mark className="size-8 transition duration-500 hover:rotate-90" />Earnova<span className="-ml-2 text-violet">.ai</span></Link>
+        <nav ref={nav} aria-label="Main" onPointerLeave={() => slide()} className="relative hidden gap-0.5 lg:flex"><span ref={glow} aria-hidden className="absolute inset-y-0 left-0 rounded-full bg-violet-soft opacity-0 shadow-[inset_0_-1px_0_var(--color-neon)] transition-[transform,width,opacity] duration-400 ease-[cubic-bezier(.2,.9,.3,1)]" />{NAV.map(([h, t]) => <Link key={h} href={h} onPointerEnter={(e) => slide(e.currentTarget)} aria-current={active(h) ? "page" : undefined} className={`relative rounded-full px-3.5 py-1.5 text-[15px] font-medium transition ${active(h) ? "text-ink" : "text-muted hover:text-ink"}`}>{t}</Link>)}</nav>
         <div className="ml-auto flex items-center gap-2"><ThemeToggle /><div className="hidden items-center gap-1 sm:flex">{account}</div>
           <button ref={btn} type="button" className="rounded-full p-2 lg:hidden" aria-expanded={open} aria-controls="menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>{open ? <X className="size-6" /> : <Menu className="size-6" />}</button></div>
       </div>
-      {open && <div id="menu" className="border-t border-line bg-bg lg:hidden"><nav aria-label="Mobile" className="wrap grid py-3">{NAV.map(([h, t]) => <Link key={h} href={h} className="border-b border-line py-3 text-lg font-semibold last:border-0">{t}</Link>)}<div className="flex gap-2 py-4 sm:hidden">{account}</div></nav></div>}
+      {open && <div id="menu" className="rise mx-auto mt-2 max-w-[1240px] rounded-2xl border border-line bg-pop px-5 shadow-2xl lg:hidden"><nav aria-label="Mobile" className="grid py-2">{NAV.map(([h, t]) => <Link key={h} href={h} className="border-b border-line py-3 text-lg font-semibold last:border-0">{t}</Link>)}<div className="flex gap-2 py-4 sm:hidden">{account}</div></nav></div>}
     </header>
   );
 }
@@ -36,7 +40,7 @@ export function SideNav({ kind, badges = {} }: { kind: "user" | "admin"; badges?
   const path = usePathname();
   return (
     <nav aria-label={kind === "admin" ? "Admin" : "Dashboard"} className="-mx-5 flex gap-1 overflow-x-auto px-5 pb-2 lg:mx-0 lg:flex-col lg:px-0">
-      {dash[kind].map(([h, t]) => { const on = path === h || (h.split("/").length > 2 && path.startsWith(h + "/")); return <Link key={h} href={h} aria-current={on ? "page" : undefined} className={`flex shrink-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-[15px] font-medium whitespace-nowrap ${on ? "bg-ink text-bg" : "text-muted hover:bg-soft hover:text-ink"}`}>{t}{badges[h] ? <span className="rounded-full bg-emerald px-1.5 text-xs font-bold text-navy">{badges[h]}</span> : null}</Link>; })}
+      {dash[kind].map(([h, t]) => { const on = path === h || (h.split("/").length > 2 && path.startsWith(h + "/")); return <Link key={h} href={h} aria-current={on ? "page" : undefined} className={`flex shrink-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-[15px] font-medium whitespace-nowrap ${on ? "bg-violet-soft text-ink shadow-[inset_2px_0_0_var(--color-neon)]" : "text-muted hover:bg-soft hover:text-ink"}`}>{t}{badges[h] ? <span className="rounded-full bg-neon px-1.5 text-xs font-bold text-night">{badges[h]}</span> : null}</Link>; })}
     </nav>
   );
 }

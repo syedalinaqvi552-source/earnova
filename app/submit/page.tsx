@@ -13,7 +13,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ k
         <label className="block"><span className="label">{kind === "new" ? "How does it pay people?" : kind === "report" ? "What happened?" : "What should change?"}</span><textarea className="input min-h-36" name="details" required minLength={15} maxLength={4000} /></label>
         <label className="block"><span className="label">Source link <span className="font-normal text-muted">(optional)</span></span><input className="input" name="source_url" type="url" placeholder="Official page that confirms this" /></label>
         <label className="block"><span className="label">Your email <span className="font-normal text-muted">(optional, only used to ask a question)</span></span><input className="input" name="email" type="email" /></label>
-        {kind !== "report" && <label className="flex items-center gap-2.5"><input type="checkbox" name="is_owner" className="size-4.5 accent-emerald" />I work for this platform</label>}
+        {kind !== "report" && <label className="flex items-center gap-2.5"><input type="checkbox" name="is_owner" className="size-4.5 accent-neon" />I work for this platform</label>}
         <Submit>{kind === "new" ? "Send suggestion" : kind === "report" ? "Send report" : "Send correction"}</Submit></ActionForm></div>
   );
 }
