@@ -9,12 +9,12 @@ export type Platform = {
   payment_methods: string[]; payment_confidence: Conf; min_withdrawal: string; min_withdrawal_confidence: Conf;
   skills: string[]; experience_level: "none" | "some" | "professional"; experience_note: string; registration_cost: string; free_registration: boolean;
   beginner_friendly: boolean; mobile: boolean; desktop: boolean; budget_required: number; application_process: string; pros: string[]; cons: string[]; sources: string[];
-  status: string; status_note: string; last_verified_at: string | null; featured: boolean; trending: boolean; sponsored: boolean; affiliate_url: string; monetized: boolean; cta: string;
+  status: string; status_note: string; last_verified_at: string | null; featured: boolean; trending: boolean; sponsored: boolean; affiliate_url: string; monetized: boolean; pinned?: boolean; cta: string;
   link_status: string; link_checked_at: Date | null; created_at: Date; updated_at: Date;
   cat_slugs: string[]; cat_names: string[];
 };
 export type Country = { id: number; code: string; slug: string; name: string; region: string; currency: string; blocked_methods: string[]; local_methods: string; notes: string; popular: boolean };
-export type Category = { id: number; slug: string; name: string; tagline: string; description: string; how_it_works: string; typical_process: string; icon: string; image: string; seo_title: string; seo_description: string; n: number };
+export type Category = { id: number; slug: string; name: string; tagline: string; description: string; how_it_works: string; typical_process: string; icon: string; image: string; seo_title: string; seo_description: string; top_platform_id: number | null; n: number };
 
 const COLS = `p.*, (p.sponsored and (p.sponsored_until is null or p.sponsored_until >= current_date)) as sponsored,
   (p.affiliate_url <> '' or exists (select 1 from affiliate_links al where al.platform_id = p.id and al.status = 'active' and (al.starts_at is null or al.starts_at <= current_date) and (al.ends_at is null or al.ends_at >= current_date))) as monetized,
@@ -100,8 +100,11 @@ export async function searchPlatforms(f: Filters) {
   const { where, params, rank } = await buildWhere(f);
   const limit = f.limit ?? PAGE, offset = ((f.page ?? 1) - 1) * limit;
   const order = f.sort && SORTS[f.sort] ? SORTS[f.sort] : rank + SORTS.relevant;
+  // An editor's pick leads its category in the normal order only. A search or a chosen sort ignores it.
+  const pin = f.category && !f.q && !(f.sort && SORTS[f.sort]) ? (await getCategories()).find((c) => c.slug === f.category)?.top_platform_id : null;
   const count = (await one<{ n: number }>(`select count(*)::int n from platforms p where ${where}`, params))!.n;
-  const rows = await q<Platform>(`select ${COLS} ${FROM} where ${where} order by ${order}, p.id limit ${limit} offset ${offset}`, params);
+  const rows = await q<Platform>(`select ${COLS} ${FROM} where ${where} order by ${pin ? `(p.id = ${Number(pin)}) desc, ` : ""}${order}, p.id limit ${limit} offset ${offset}`, params);
+  if (pin) for (const r of rows) r.pinned = r.id === pin;
   return { rows, count };
 }
 

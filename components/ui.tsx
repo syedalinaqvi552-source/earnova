@@ -33,6 +33,7 @@ export function PlatformCard({ p, saved, wide }: { p: Platform; saved?: Set<numb
         </div>
         <div className="relative z-10"><SaveButton id={p.id} initial={saved?.has(p.id) ?? false} name={p.name} /></div>
       </div>
+      {p.pinned && !p.sponsored && <p className="mt-3"><span className="tag bg-violet-soft text-violet">Our pick{p.monetized && ", affiliate link"}</span></p>}
       {p.sponsored && <p className="mt-3"><span className="tag bg-violet-soft text-violet">Sponsored</span></p>}
       <p className={`mt-3 text-[15px] leading-relaxed text-muted ${wide ? "" : "line-clamp-3"}`}>{p.summary}</p>
       <div className="mt-auto pt-4">
