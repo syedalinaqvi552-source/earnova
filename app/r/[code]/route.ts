@@ -4,7 +4,10 @@ import { allow, isBot, safeNext, visitorId } from "@/lib/security";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const code = (await params).code.toLowerCase().slice(0, 60);
   const i = await one<{ id: number }>("select id from influencers where lower(code) = $1 and status = 'active'", [code]);
-  const res = new NextResponse(null, { status: 302, headers: { location: safeNext(req.nextUrl.searchParams.get("to"), "/"), "cache-control": "no-store", "x-robots-tag": "noindex" } });
+  // Keeps the page's other parameters, such as a chosen country.
+  const rest = new URLSearchParams(req.nextUrl.searchParams), base = safeNext(rest.get("to"), "/"); for (const k of ["to", "ref", "code"]) rest.delete(k);
+  const to = rest.size ? `${base}${base.includes("?") ? "&" : "?"}${rest}` : base;
+  const res = new NextResponse(null, { status: 302, headers: { location: to, "cache-control": "no-store", "x-robots-tag": "noindex" } });
   if (!i || isBot(req.headers.get("user-agent"))) return res;
   const v = await visitorId();
   if (await allow(`ref:${v}`, 30, 3600)) {

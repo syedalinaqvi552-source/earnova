@@ -1,4 +1,4 @@
-import { ipFrom } from "../lib/env";
+import { countryFrom, ipFrom } from "../lib/env";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCsv, toCsv } from "../lib/csv";
@@ -60,9 +60,11 @@ test("finder limits each category", () => assert.equal(rank(Array.from({ length:
 test("passwords hash and verify", async () => { const h = await hashPassword("correct horse"); assert.ok(await verifyPassword("correct horse", h)); assert.ok(!(await verifyPassword("wrong", h))); assert.ok(!h.includes("correct")); });
 test("disposable email detection", () => { assert.ok(isDisposable("a@Mailinator.com")); assert.ok(!isDisposable("a@example.com")); });
 
-test("visitor address cannot be spoofed on Render", () => {
+test("visitor address cannot be spoofed on known hosts", () => {
   const h = new Headers({ "x-real-ip": "1.1.1.1", "x-forwarded-for": "2.2.2.2, 9.9.9.9", "cf-connecting-ip": "3.3.3.3" });
-  assert.equal(ipFrom(h, true), "3.3.3.3"); assert.equal(ipFrom(h, false), "1.1.1.1"); h.delete("cf-connecting-ip"); assert.equal(ipFrom(h, true), "9.9.9.9");
+  assert.equal(ipFrom(h, "render"), "3.3.3.3"); assert.equal(ipFrom(h, ""), "1.1.1.1"); h.delete("cf-connecting-ip"); assert.equal(ipFrom(h, "render"), "9.9.9.9");
+  assert.equal(ipFrom(h, "netlify"), "unknown"); h.set("x-nf-client-connection-ip", "4.4.4.4"); assert.equal(ipFrom(h, "netlify"), "4.4.4.4");
+  h.set("x-nf-geo", Buffer.from(JSON.stringify({ country: { code: "PK" } })).toString("base64")); assert.equal(countryFrom(h, "netlify"), "PK"); assert.equal(countryFrom(h, ""), "");
 });
 
 test("seed data is consistent", () => {

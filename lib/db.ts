@@ -1,3 +1,4 @@
+import { deployHost } from "./env";
 import type { Pool, PoolClient } from "pg";
 import type { PGlite } from "@electric-sql/pglite";
 
@@ -44,7 +45,7 @@ async function connect(): Promise<Driver> {
       end: () => pool.end(),
     };
   }
-  if (process.env.VERCEL || process.env.RENDER) throw new Error("DATABASE_URL is required on hosts that do not keep files. See README.md.");
+  if (deployHost()) throw new Error("DATABASE_URL is required on hosts that do not keep files. See README.md.");
   const { PGlite } = await import("@electric-sql/pglite");
   const { mkdirSync } = await import("node:fs");
   const dir = process.env.PGLITE_DIR ?? ".data/pglite";

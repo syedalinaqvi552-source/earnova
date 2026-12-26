@@ -38,6 +38,17 @@ async function ensureAdmin(q: Query) {
   console.log(`Admin account ready: ${email}`);
 }
 
+/** Inserts many rows per request, so loading stays quick when the database is in another region. */
+async function insertAll(q: Query, table: string, keys: string[], rows: unknown[][], returning = "") {
+  const out: Record<string, any>[] = [];
+  for (let i = 0; i < rows.length; i += 100) {
+    const part = rows.slice(i, i + 100), n = keys.length;
+    const values = part.map((_, r) => `(${keys.map((_, c) => `$${r * n + c + 1}`).join(",")})`).join(",");
+    out.push(...await q(`insert into ${table} (${keys.join(",")}) values ${values} ${returning}`, part.flat()));
+  }
+  return out;
+}
+
 async function seed(q: Query) {
   const catId: Record<string, number> = {};
   const catBy = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c]));
@@ -47,11 +58,10 @@ async function seed(q: Query) {
       [c.slug, c.name, c.tagline, c.description, c.how, c.process, c.icon, `/img/${c.image}.webp`, (i + 1) * 10]);
     catId[c.slug] = r.id;
   }
-  for (const [code, name, region, currency, popular, blocked, local] of COUNTRIES)
-    await q(`insert into countries (code,slug,name,region,currency,popular,blocked_methods,local_methods) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [code, slugify(name), name, region, currency, !!popular, blocked === undefined ? ["Venmo"] : list(blocked), local ?? ""]);
+  await insertAll(q, "countries", ["code", "slug", "name", "region", "currency", "popular", "blocked_methods", "local_methods"],
+    COUNTRIES.map(([code, name, region, currency, popular, blocked, local]) => [code, slugify(name), name, region, currency, !!popular, blocked === undefined ? ["Venmo"] : list(blocked), local ?? ""]));
 
-  const platId: Record<string, number> = {};
+  const platId: Record<string, number> = {}, rows: Record<string, unknown>[] = [], filedUnder: [string, string[]][] = [];
   for (const [name, url, cats, summary, o = {}] of PLATFORMS) {
     const kinds = cats.split(" ").map((c) => CODE[c]), filed = fileUnder(kinds, o), rest = filed.filter((s) => !PICKS[s] || PICKS[s].has(name)), slugs = rest.length ? rest : filed, st = o.st ?? (rest.length ? undefined : "draft"), skills = list(o.sk);
     for (const k of kinds.slice(0, 1)) { const s = KINDS[k]?.skill; if (s && !skills.some((x) => x.toLowerCase().includes(s.toLowerCase()))) skills.push(s); }
@@ -74,11 +84,10 @@ async function seed(q: Query) {
     };
     row.pros = derivePros(row); row.cons = deriveCons(row);
     const full = { ...row, search_text: searchText({ ...row, categories: [...slugs.map((s) => catBy[s].name), ...kinds.flatMap((k) => KINDS[k]?.name ?? [])] }) };
-    const keys = Object.keys(full);
-    const [r] = await q<{ id: number }>(`insert into platforms (${keys.join(",")}) values (${keys.map((_, i) => `$${i + 1}`).join(",")}) returning id`, Object.values(full));
-    platId[row.slug] = r.id;
-    for (const [i, s] of slugs.entries()) await q("insert into platform_categories values ($1,$2,$3)", [r.id, catId[s], i === 0]);
+    rows.push(full); filedUnder.push([row.slug, slugs]);
   }
+  for (const p of await insertAll(q, "platforms", Object.keys(rows[0]), rows.map((r) => Object.values(r)), "returning id, slug")) platId[p.slug] = p.id;
+  await insertAll(q, "platform_categories", ["platform_id", "category_id", "is_primary"], filedUnder.flatMap(([p, slugs]) => slugs.map((s, i) => [platId[p], catId[s], i === 0])));
   for (const [cat, plat] of Object.entries(TOP_PICKS)) await q("update categories set top_platform_id = $2 where id = $1", [catId[cat], platId[plat]]);
   for (const l of REFERRAL_LINKS)
     await q("insert into affiliate_links (name, platform_id, kind, url, status) values ($1,$2,'referral',$3,'active')", [`${l.platform} invite link`, platId[l.platform], l.url]);

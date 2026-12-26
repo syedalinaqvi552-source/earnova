@@ -1,4 +1,4 @@
-import { ipFrom } from "./env";
+import { countryFrom, ipFrom } from "./env";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -88,9 +88,7 @@ export async function visitorId(daily = true) {
   return createHmac("sha256", await appSecret()).update(`${await clientIp()}|${h.get("user-agent") ?? ""}|${day}`).digest("hex").slice(0, 24);
 }
 export async function geoCountry() {
-  const h = await headers();
-  const c = (h.get("x-vercel-ip-country") ?? h.get("cf-ipcountry") ?? "").toUpperCase();
-  return /^[A-Z]{2}$/.test(c) && c !== "XX" ? c : "";
+  return countryFrom(await headers());
 }
 export const isBot = (ua: string | null) => !ua || /bot|crawl|spider|slurp|preview|headlesschrome-lighthouse|curl|wget|python|facebookexternalhit/i.test(ua);
 

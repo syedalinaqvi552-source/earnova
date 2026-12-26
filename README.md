@@ -67,6 +67,15 @@ Neon works the same way: copy its pooled connection string. Row level security i
 
 **Check the hosting plan before you earn from the site.** Vercel's free Hobby plan is limited to personal, non-commercial use, and advertising or affiliate links count as commercial. Read the current terms and either upgrade or host elsewhere before turning monetization on. Free tiers also have size limits and may pause an idle database.
 
+### Or deploy on Netlify with a free address
+
+1. Create a free PostgreSQL database at Neon and copy its connection string.
+2. At Netlify choose **Add new project**, **Import an existing project**, GitHub, then this repository. `netlify.toml` already holds the build settings.
+3. Before deploying, add the environment variables `DATABASE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10 or more characters).
+4. Deploy. The build creates the tables, loads the directory and creates the admin account. Afterwards remove `ADMIN_PASSWORD`.
+
+Daily upkeep runs by itself through `netlify/functions/upkeep.mjs`. The free plan has a monthly credit limit and pauses the site when it is used up. Each production deploy uses credits, so group changes together.
+
 ### Or deploy on Render with a free address
 
 `render.yaml` sets this up. Render's free database is deleted after about a month, so use a Neon database.
