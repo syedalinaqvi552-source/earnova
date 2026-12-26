@@ -51,7 +51,7 @@ export const ConsentLink = ({ us }: { us: boolean }) => <button type="button" cl
 
 type Hit = { label: string; sub: string; href: string };
 /** Search box with suggestions. It is a normal GET form, so it also works without JavaScript. */
-export function SearchBox({ initial = "", hero, countries, country }: { initial?: string; hero?: boolean; countries?: { code: string; name: string }[]; country?: string }) {
+export function SearchBox({ initial = "", countries, country }: { initial?: string; countries?: { code: string; name: string }[]; country?: string }) {
   const [v, setV] = useState(initial), [hits, setHits] = useState<Hit[]>([]), [at, setAt] = useState(-1), [open, setOpen] = useState(false); const router = useRouter();
   useEffect(() => {
     if (v.trim().length < 2 || !open) { setHits([]); return; }
@@ -60,23 +60,15 @@ export function SearchBox({ initial = "", hero, countries, country }: { initial?
     return () => { clearTimeout(t); c.abort(); };
   }, [v, open]);
   const list = open && hits.length > 0;
-  // The hero prompt types out real searches. It pauses as soon as the field is used.
-  const field = useRef<HTMLInputElement>(null), idea = "Platform, skill or type of work";
-  useEffect(() => {
-    const el = field.current; if (!hero || !el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const words = ["AI training", "video clipping", "Payoneer", "transcription", "online tutoring", "game assets"]; let w = 0, n = 0, back = false, t: ReturnType<typeof setTimeout>;
-    const step = () => { if (document.activeElement === el || el.value) { el.placeholder = idea; t = setTimeout(step, 1500); return; } n += back ? -1 : 1; el.placeholder = `Try “${words[w].slice(0, n)}”`; if (!back && n === words[w].length) { back = true; t = setTimeout(step, 1900); } else if (back && n === 0) { back = false; w = (w + 1) % words.length; t = setTimeout(step, 350); } else t = setTimeout(step, back ? 28 : 75); };
-    t = setTimeout(step, 1800); return () => clearTimeout(t);
-  }, [hero]);
   return (
-    <form action="/opportunities" role="search" className={`relative flex flex-col gap-2 rounded-2xl p-2 sm:flex-row sm:rounded-full ${hero ? "bg-[#130a28] text-ink sm:p-2.5" : "border border-line bg-card"}`} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+    <form action="/opportunities" role="search" className={`relative flex flex-col gap-2 rounded-2xl p-2 sm:flex-row sm:rounded-full border border-line bg-card`} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <label className="flex min-w-0 flex-1 items-center gap-2 pl-3"><Search className="size-5 shrink-0 opacity-60" aria-hidden /><span className="sr-only">Search by platform, skill or type of work</span>
-        <input ref={field} name="q" value={v} autoComplete="off" maxLength={100} placeholder="Platform, skill or type of work" role="combobox" aria-expanded={list} aria-controls="suggest" aria-activedescendant={at >= 0 ? `s${at}` : undefined}
+        <input name="q" value={v} autoComplete="off" maxLength={100} placeholder="Platform, skill or type of work" role="combobox" aria-expanded={list} aria-controls="suggest" aria-activedescendant={at >= 0 ? `s${at}` : undefined}
           onChange={(e) => { setV(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
           onKeyDown={(e) => { if (!list) return; if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setAt((a) => (a + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length); } else if (e.key === "Enter" && at >= 0) { e.preventDefault(); router.push(hits[at].href); setOpen(false); } else if (e.key === "Escape") setOpen(false); }}
           className="w-full bg-transparent py-2.5 text-base outline-none placeholder:opacity-60" /></label>
       {countries && <label className={`flex items-center border-line sm:border-l `}><span className="sr-only">Country</span><select name="country" defaultValue={country ?? ""} onChange={(e) => dispatchEvent(new CustomEvent("globe:show", { detail: e.target.value }))} className="w-full bg-transparent px-3 py-2.5 text-base outline-none sm:w-44"><option value="" className="bg-pop text-ink">Any country</option>{countries.map((c) => <option key={c.code} value={c.code} className="bg-pop text-ink">{c.name}</option>)}</select></label>}
-      <button className={`btn ${hero ? "bg-[#f5f3ff] text-night hover:bg-cyan" : "btn-go"}`}>Search</button>
+      <button className="btn btn-go">Search</button>
       {list && <ul id="suggest" role="listbox" className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-line bg-pop py-1.5 text-ink shadow-xl">{hits.map((h, i) => <li key={h.href} id={`s${i}`} role="option" aria-selected={i === at}><Link href={h.href} tabIndex={-1} className={`flex justify-between gap-4 px-5 py-2.5 ${i === at ? "bg-soft" : "hover:bg-soft"}`}><b className="font-semibold">{h.label}</b><span className="truncate text-sm text-muted">{h.sub}</span></Link></li>)}</ul>}
     </form>
   );

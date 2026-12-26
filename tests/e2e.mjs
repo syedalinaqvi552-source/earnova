@@ -16,7 +16,7 @@ const register = async (p, email, next = "") => { await p.goto("/register" + nex
 const guest = await ctx(), g = await guest.newPage();
 await step("no cookie banner while only essential cookies are used", async () => { await g.goto("/"); await g.waitForTimeout(400); assert.equal(await g.getByRole("dialog", { name: "Cookie choices" }).count(), 0); });
 await step("no ads appear by default", async () => { for (const u of ["/", "/opportunities", "/platform/prolific", "/blog"]) { await g.goto(u); assert.equal(await g.locator('aside[aria-label="Advertisement"]').count(), 0); } });
-await step("search finds a platform", async () => { await g.goto("/"); await g.locator("main input[name=q]").first().fill("transcription"); await g.locator("main").getByRole("button", { name: "Search" }).first().click(); await g.waitForURL(/opportunities/); await has(g, "GoTranscript"); });
+await step("search finds a platform", async () => { await g.goto("/opportunities"); await g.locator("main input[name=q]").first().fill("transcription"); await g.locator("main").getByRole("button", { name: "Search" }).first().click(); await g.waitForURL(/q=transcription/); await has(g, "GoTranscript"); });
 await step("Pakistan hides PayPal-only and restricted platforms", async () => {
   await g.goto("/opportunities?country=PK&q=usertesting"); assert.equal(await g.locator('main article a[href="/platform/usertesting"]').count(), 0);
   await g.goto("/opportunities?country=PK&q=prolific"); assert.equal(await g.locator('main article a[href="/platform/prolific"]').count(), 0);

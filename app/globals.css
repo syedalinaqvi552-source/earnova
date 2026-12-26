@@ -23,7 +23,6 @@
   --font-sans: "Mona Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Mona Sans Variable", ui-sans-serif, system-ui, sans-serif;
 }
-@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @layer base {
   .grid > * { min-width: 0; }
   * { border-color: var(--line); }
@@ -78,10 +77,6 @@
 html:not(.dark) .aurora i { opacity: .32; }
 @keyframes drift { to { transform: translate3d(140px, -110px, 0) scale(1.18); } }
 
-/* Search bar with light travelling round its border, and buttons lit from below */
-.beam { position: relative; } .beam::before, .beam::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; z-index: -1; background: conic-gradient(from var(--spin), #7c3aed, #a855f7 18%, #22d3ee 30%, #7c3aed 44%, #7c3aed 58%, #d946ef 78%, #7c3aed); animation: beam-turn 7s linear infinite; }
-.beam::after { filter: blur(22px); opacity: .55; }
-@keyframes beam-turn { to { --spin: 360deg; } }
 
 .bar { border-color: var(--line); background: color-mix(in srgb, var(--pop) 88%, transparent); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 16px 40px -24px rgba(0,0,0,.7); }
 

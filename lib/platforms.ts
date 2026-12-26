@@ -120,8 +120,6 @@ export const trendingPlatforms = async (limit: number) => {
   const a = (await platformsByIds(ids)).sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id));
   return a.length >= limit ? a : [...a, ...(await listPlatforms({ trending: true, limit: limit - a.length, exclude: ids }))];
 };
-export const highestPaying = (limit: number) => q<Platform>(
-  `select ${COLS} ${FROM} where p.status = 'active' and p.pay_confidence = 'verified' and p.pay_max_hourly is not null order by p.pay_max_hourly desc, p.id limit $1`, [limit]);
 export const siteCounts = () => cached("counts", 60, async () => (await one<Row>(
   `select count(*)::int total, count(*) filter (where last_verified_at is not null)::int checked, (select count(*)::int from countries) countries, (select count(*)::int from categories where active) categories
    from platforms where status = 'active'`))! as { total: number; checked: number; countries: number; categories: number });
