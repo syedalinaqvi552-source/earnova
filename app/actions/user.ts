@@ -1,13 +1,14 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { one, q, tx } from "@/lib/db";
+import { one, q } from "@/lib/db";
 import { allow, clientIp, getUser, newToken, requireUser } from "@/lib/security";
 import { getCountries, getPlatform, type Platform } from "@/lib/platforms";
 import { getRecommender, SKILLS, type Answers } from "@/lib/recommend";
 import { getSettings, siteUrl } from "@/lib/settings";
 import { PAYMENT_METHODS, httpUrl, slugify } from "@/lib/listing";
 import { mailEnabled, sendMail } from "@/lib/mail";
+import { cleanCode, openWithdrawal } from "@/lib/referrals";
 import type { FormState } from "./auth";
 
 const text = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -139,7 +140,11 @@ export async function applyInfluencer(_: FormState, f: FormData): Promise<FormSt
   if ((await getSettings()).referral_open !== "1") return { error: "Applications are closed at the moment." };
   const url = httpUrl(text(f, "channel_url", 300));
   if (!url) return { error: "Enter a full link to your channel or profile." };
-  const code = `${slugify(u.name).replace(/-/g, "").slice(0, 12) || "creator"}${newToken().replace(/[^a-z0-9]/gi, "").slice(0, 5).toLowerCase()}`;
+  const wish = cleanCode(text(f, "code", 40));
+  if (wish && wish.length < 4) return { error: "Your code needs at least 4 letters or digits." };
+  if (wish && (await one("select 1 from influencers where lower(code) = lower($1) and user_id <> $2", [wish, u.id]))) return { error: "That code is taken. Try another one." };
+  const code = wish || `${cleanCode(slugify(u.name)).slice(0, 12) || "CREATOR"}${cleanCode(newToken()).slice(0, 4)}`;
+  if (f.get("agree") !== "on") return { error: "Accept the referral program terms to continue." };
   await q("insert into influencers (user_id, code, channel_url, audience_note) values ($1,$2,$3,$4) on conflict (user_id) do nothing", [u.id, code, url, text(f, "audience_note", 1000)]);
   revalidatePath("/dashboard/influencer");
   return { ok: "Application sent." };
@@ -147,21 +152,10 @@ export async function applyInfluencer(_: FormState, f: FormData): Promise<FormSt
 export async function requestWithdrawal(_: FormState, f: FormData): Promise<FormState> {
   const u = await requireUser("/dashboard/influencer"), s = await getSettings();
   if (s.referral_payouts !== "1") return { error: "Payouts are not open yet." };
-  const amount = Math.round(Number(f.get("amount")) * 100) / 100, min = Number(s.referral_min_payout) || 0;
   const method = text(f, "payout_method", 60), details = text(f, "payout_details", 300);
-  if (!(amount > 0) || amount < min) return { error: `The minimum withdrawal is $${min}.` };
   if (!method || !details) return { error: "Enter how you want to be paid." };
-  const res = await tx(async (tq) => {
-    // Locking the influencer row stops two requests spending the same balance.
-    const [inf] = await tq<{ id: number }>("select id from influencers where user_id = $1 and status = 'active' for update", [u.id]);
-    if (!inf) return "Your influencer account is not active.";
-    const [b] = await tq<{ balance: number }>(`select (select coalesce(sum(commission),0) from referral_signups where influencer_id=$1 and status='valid')::float8 - (select coalesce(sum(amount),0) from withdrawals where influencer_id=$1 and status<>'rejected')::float8 as balance`, [inf.id]);
-    if (amount > b.balance + 1e-9) return `Your available balance is $${b.balance.toFixed(2)}.`;
-    await tq("update influencers set payout_method=$2, payout_details=$3 where id=$1", [inf.id, method, details]);
-    await tq("insert into withdrawals (influencer_id, amount) values ($1,$2)", [inf.id, amount]);
-    return "";
-  });
-  if (res) return { error: res };
+  const problem = await openWithdrawal(u.id, method, details, Number(s.referral_min_payout) || 0);
+  if (problem) return { error: problem };
   revalidatePath("/dashboard/influencer");
   return { ok: "Withdrawal requested. We will notify you when it is processed." };
 }

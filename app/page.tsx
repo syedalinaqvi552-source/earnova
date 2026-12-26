@@ -10,6 +10,7 @@ import { HeroGlobe } from "@/components/hero-globe";
 import { Model } from "@/components/model";
 import { ConfTag, Grid, Head, Logo, Row } from "@/components/ui";
 import { AdSlot } from "@/components/ad-slot";
+import { SponsorBanner, Sponsors } from "@/components/sponsors";
 import { CampaignRow } from "@/components/campaign-row";
 
 export default async function Home() {
@@ -52,7 +53,7 @@ export default async function Home() {
       </section>
 
       <section className="wrap pt-28"><Head title="Trending platforms" text="Ordered by visits from people here. Editors choose the list until there is enough activity." href="/opportunities" cta="Explore all platforms" /><Grid items={trending} saved={saved} /></section>
-      <div className="wrap"><AdSlot placement="home-middle" className="mt-12" /></div>
+      <div className="wrap"><SponsorBanner className="pt-16" /><Sponsors place="home" className="pt-28" /><AdSlot placement="home-middle" className="mt-12" /></div>
 
       <section className="wrap pt-28">
         <div data-reveal className="dark relative isolate grid items-center overflow-hidden rounded-[32px] border border-line bg-night text-ink lg:grid-cols-[1fr_1.1fr]">

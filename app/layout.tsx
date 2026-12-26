@@ -7,6 +7,7 @@ import { getCategories, getCountries } from "@/lib/platforms";
 import { one } from "@/lib/db";
 import { Header } from "@/components/chrome";
 import { ActionForm, Beacon, Consent, ConsentLink, Submit } from "@/components/client";
+import { consentState } from "@/lib/ad-plan";
 import { AdSlot } from "@/components/ad-slot";
 import { Fx } from "@/components/fx";
 import { Mark } from "@/components/icons";
@@ -23,12 +24,13 @@ export async function generateMetadata(): Promise<Metadata> {
     description: "A free global directory of online earning platforms. Search by country, skill and payout method, and see which details are verified.",
     openGraph: { type: "website", siteName: s.site_name }, twitter: { card: "summary_large_image" },
     verification: { google: s.google_verification || undefined, other: s.bing_verification ? { "msvalidate.01": s.bing_verification } : undefined },
+    other: s.adsense_client ? { "google-adsense-account": s.adsense_client } : undefined, // lets Google confirm ownership before any ad is shown
   };
 }
 const theme = `try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}`;
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const [s, user, cats, countries] = await Promise.all([getSettings(), getUser(), getCategories(), getCountries()]);
+  const [s, user, cats, countries, consent] = await Promise.all([getSettings(), getUser(), getCategories(), getCountries(), consentState()]);
   const unread = user ? (await one<{ n: number }>("select count(*)::int n from notifications where user_id = $1 and read_at is null", [user.id]))!.n : 0;
   const col = (title: string, links: [string, string][]) => <div><p className="mb-3 font-semibold text-white">{title}</p><ul className="space-y-2">{links.map(([h, t]) => <li key={h + t}><Link href={h} className="hover:text-white hover:underline">{t}</Link></li>)}</ul></div>;
   const social = ([["social_x", "X"], ["social_instagram", "Instagram"], ["social_youtube", "YouTube"], ["social_linkedin", "LinkedIn"]] as const).filter(([k]) => s[k]);
@@ -41,6 +43,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         {s.announcement && <p className="bg-violet-soft px-5 py-2 text-center text-sm font-semibold text-violet">{s.announcement}</p>}
         <Header user={user && { name: user.name, role: user.role }} unread={unread} />
         <main id="main" className="flex-1">{children}</main>
+        <div className="wrap"><AdSlot placement="footer" className="!mt-20 !mb-0" /></div>
         <footer className="dark relative mt-28 overflow-hidden border-t border-line bg-night text-[15px] text-[#c9bde4]">
           <div className="pointer-events-none absolute -top-72 left-1/2 h-[480px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,.45),transparent)]" aria-hidden />
           <div className="relative wrap grid gap-10 border-b border-white/10 py-12 lg:grid-cols-[1fr_1fr] lg:items-center" id="newsletter">
@@ -51,12 +54,12 @@ export default async function Layout({ children }: { children: React.ReactNode }
             <div><p className="flex items-center gap-2 font-display text-xl font-extrabold text-white"><Mark className="size-7" />{s.site_name}</p><p className="mt-3 max-w-xs">{s.tagline}</p><p className="mt-3 max-w-xs text-sm">We are a directory. We do not hire, pay workers or guarantee income.</p>{social.length > 0 && <p className="mt-4 flex gap-4">{social.map(([k, t]) => <a key={k} href={s[k]} rel="noopener" target="_blank" className="hover:text-white">{t}</a>)}</p>}</div>
             {col("Popular categories", cats.slice(0, 6).map((c) => [`/category/${c.slug}`, c.name]))}
             {col("Countries", [...countries.filter((c) => c.popular).sort((a, b) => a.id - b.id).slice(0, 6).map((c) => [`/country/${c.slug}`, c.name] as [string, string]), ["/countries", "All countries"]])}
-            {col("Earnova", [["/about", "About"], ["/how-we-verify", "How we verify"], ["/submit", "Submit a platform"], ["/advertise", "Advertise"], ["/influencers", "Influencer program"], ["/contact", "Contact"]])}
-            {col("Policies", [["/privacy", "Privacy policy"], ["/terms", "Terms of service"], ["/affiliate-disclosure", "Affiliate disclosure"], ["/cookies", "Cookie policy"]])}
+            {col("Earnova", [["/about", "About"], ["/how-we-verify", "How we verify"], ["/submit", "Submit a platform"], ["/offers", "Partner offers"], ["/advertise", "Advertise with us"], ["/partners", "Become a partner"], ["/influencers", "Influencer program"], ["/contact", "Contact"]])}
+            {col("Policies", [["/privacy", "Privacy policy"], ["/terms", "Terms of service"], ["/affiliate-disclosure", "Affiliate disclosure"], ["/cookies", "Cookie policy"], ["/advertising-policy", "Advertising policy"], ["/earnings-disclaimer", "Earnings disclaimer"], ["/referral-terms", "Referral program terms"], ["/refund-policy", "Refund policy"]])}
           </div>
-          <div className="wrap flex flex-wrap justify-between gap-3 border-t border-white/10 py-6 text-sm"><span>© {new Date().getFullYear()} {s.legal_entity || s.site_name}</span><ConsentLink /></div>
+          <div className="wrap flex flex-wrap justify-between gap-3 border-t border-white/10 py-6 text-sm"><span>© {new Date().getFullYear()} {s.legal_entity || s.site_name}</span><ConsentLink us={consent.us} /></div>
         </footer>
-        <Consent needed={["ads_adsense", "ads_monetag", "ads_adsterra"].some((k) => s[k as "ads_adsense"] === "1")} />
+        <Consent needed={consent.needed} gpc={consent.gpc} />
         <Beacon />
         <Fx />
         <JsonLd data={{ "@context": "https://schema.org", "@graph": [{ "@type": "Organization", "@id": `${siteUrl()}/#org`, name: s.site_name, url: siteUrl(), logo: `${siteUrl()}/icon.svg`, sameAs: social.map(([k]) => s[k]) }, { "@type": "WebSite", url: siteUrl(), name: s.site_name, publisher: { "@id": `${siteUrl()}/#org` }, potentialAction: { "@type": "SearchAction", target: `${siteUrl()}/opportunities?q={query}`, "query-input": "required name=query" } }] }} />

@@ -8,6 +8,7 @@ import { CAMPAIGNS } from "./seed/campaigns";
 import { POSTS } from "./seed/posts";
 import { slugify, domainOf, searchText, derivePros, deriveCons } from "@/lib/listing";
 import { hashPassword } from "@/lib/password";
+import { migrate } from "@/lib/migrate";
 
 const conf = (x?: "v" | "e") => (x === "v" ? "verified" : x === "e" ? "estimated" : "unverified");
 const list = (s?: string, by = ",") => (s ? s.split(by).map((x) => x.trim()).filter(Boolean) : []);
@@ -15,6 +16,8 @@ const list = (s?: string, by = ",") => (s ? s.split(by).map((x) => x.trim()).fil
 /** Creates tables, loads the starter directory into an empty database, and ensures the first admin exists. */
 export async function setup(d: Driver) {
   await d.exec(await readFile(path.join(process.cwd(), "db/schema.sql"), "utf8"));
+  const applied = await migrate(d);
+  if (applied.length) console.log(`Migrations applied: ${applied.join(", ")}`);
   const [{ n }] = await d.q<{ n: number }>("select count(*)::int n from categories");
   if (!n) await d.tx(seed);
   await ensureAdmin(d.q);

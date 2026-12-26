@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
-  outputFileTracingIncludes: { "/*": ["./db/schema.sql"] },
+  outputFileTracingIncludes: { "/*": ["./db/schema.sql", "./db/migrations/*.sql"] },
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   async headers() {

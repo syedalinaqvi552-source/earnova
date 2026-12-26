@@ -9,7 +9,7 @@ export type Platform = {
   payment_methods: string[]; payment_confidence: Conf; min_withdrawal: string; min_withdrawal_confidence: Conf;
   skills: string[]; experience_level: "none" | "some" | "professional"; experience_note: string; registration_cost: string; free_registration: boolean;
   beginner_friendly: boolean; mobile: boolean; desktop: boolean; budget_required: number; application_process: string; pros: string[]; cons: string[]; sources: string[];
-  status: string; status_note: string; last_verified_at: string | null; featured: boolean; trending: boolean; sponsored: boolean; affiliate_url: string;
+  status: string; status_note: string; last_verified_at: string | null; featured: boolean; trending: boolean; sponsored: boolean; affiliate_url: string; monetized: boolean; cta: string;
   link_status: string; link_checked_at: Date | null; created_at: Date; updated_at: Date;
   cat_slugs: string[]; cat_names: string[];
 };
@@ -17,6 +17,7 @@ export type Country = { id: number; code: string; slug: string; name: string; re
 export type Category = { id: number; slug: string; name: string; tagline: string; description: string; how_it_works: string; typical_process: string; icon: string; image: string; seo_title: string; seo_description: string; n: number };
 
 const COLS = `p.*, (p.sponsored and (p.sponsored_until is null or p.sponsored_until >= current_date)) as sponsored,
+  (p.affiliate_url <> '' or exists (select 1 from affiliate_links al where al.platform_id = p.id and al.status = 'active' and (al.starts_at is null or al.starts_at <= current_date) and (al.ends_at is null or al.ends_at >= current_date))) as monetized,
   c.slugs as cat_slugs, c.names as cat_names`;
 const FROM = `from platforms p left join lateral (
   select coalesce(array_agg(c.slug order by pc.is_primary desc, c.sort), '{}') slugs, coalesce(array_agg(c.name order by pc.is_primary desc, c.sort), '{}') names

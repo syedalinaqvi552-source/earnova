@@ -1,7 +1,9 @@
 import { q } from "./db";
 import { getSettings } from "./settings";
 import { checkLinks } from "./links";
-import { settleReferrals } from "./referrals";
+import { settleCommissions, settleReferrals } from "./referrals";
+import { expireCampaigns } from "./sponsors";
+import { syncAll } from "./integrations";
 import { domainOf, nameKey } from "./listing";
 import { bust } from "./cache";
 
@@ -13,11 +15,14 @@ export async function runMaintenance() {
   await q("delete from tokens where expires_at < now()");
   await q("delete from rate_limits where resets_at < now()");
   await q("delete from page_views where created_at < now() - interval '400 days'");
-  const referrals = await settleReferrals();
+  await q("delete from exposures where day < current_date - 2");
+  await q("delete from webhook_events where created_at < now() - interval '90 days'");
+  const referrals = await settleReferrals(), commissions = await settleCommissions(), sponsors = await expireCampaigns(), offers = (await q("update cpa_offers set status = 'inactive' where status = 'active' and expires_at < current_date returning id")).length;
+  const reports = await syncAll();
   const links = await checkLinks(40);
   const stale = await q("select id from platforms where status = 'active' and last_verified_at < current_date - $1::int", [Number(s.stale_days) || 120]);
   bust();
-  return { campaignsExpired: expired.length, sponsorshipsEnded: sponsored.length, referralsSettled: referrals, needReverification: stale.length, links };
+  return { campaignsExpired: expired.length, sponsorshipsEnded: sponsored.length, referralsSettled: referrals, commissionsApproved: commissions, sponsorCampaignsEnded: sponsors, offersEnded: offers, reports, needReverification: stale.length, links };
 }
 
 type Slim = { id: number; name: string; website_url: string };

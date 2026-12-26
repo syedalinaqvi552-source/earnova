@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { one, q } from "./db";
 import { cached } from "./cache";
+import { can, isStaff, type Area, type Role } from "./roles";
 
 const COOKIE = "earnova_session";
 const DAYS = 30;
@@ -11,7 +12,7 @@ export const newToken = () => randomBytes(32).toString("base64url");
 export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 export type User = {
-  id: number; email: string; name: string; role: "user" | "admin"; status: string;
+  id: number; email: string; name: string; role: Role; status: string;
   email_verified: boolean; country: string; prefs: Record<string, any>; created_at: Date;
 };
 
@@ -49,7 +50,20 @@ export async function requireUser(next = "/dashboard") {
 export async function requireAdmin() {
   const u = await getUser();
   if (!u) redirect("/login?next=/admin");
-  if (u.role !== "admin") redirect("/dashboard");
+  if (u.role !== "admin") redirect(isStaff(u.role) ? "/admin/money" : "/dashboard");
+  return u;
+}
+/** Staff check for one part of the monetization dashboard. */
+export async function requireArea(area: Area) {
+  const u = await getUser();
+  if (!u) redirect("/login?next=/admin/money");
+  if (!can(u.role, area)) redirect(isStaff(u.role) && area !== "overview" ? "/admin/money" : "/dashboard");
+  return u;
+}
+export async function requireStaff() {
+  const u = await getUser();
+  if (!u) redirect("/login?next=/admin");
+  if (!isStaff(u.role)) redirect("/dashboard");
   return u;
 }
 export const safeNext = (n: unknown, fallback = "/dashboard") =>
@@ -75,7 +89,8 @@ export async function visitorId(daily = true) {
 }
 export async function geoCountry() {
   const h = await headers();
-  return (h.get("x-vercel-ip-country") ?? h.get("cf-ipcountry") ?? "").slice(0, 2);
+  const c = (h.get("x-vercel-ip-country") ?? h.get("cf-ipcountry") ?? "").toUpperCase();
+  return /^[A-Z]{2}$/.test(c) && c !== "XX" ? c : "";
 }
 export const isBot = (ua: string | null) => !ua || /bot|crawl|spider|slurp|preview|headlesschrome-lighthouse|curl|wget|python|facebookexternalhit/i.test(ua);
 
@@ -89,5 +104,5 @@ export async function allow(key: string, max: number, seconds: number) {
      returning count`, [key, seconds]);
   return r!.count <= max;
 }
-export const audit = (userId: number, action: string, detail = "") =>
-  q("insert into audit_log (user_id, action, detail) values ($1,$2,$3)", [userId, action, detail.slice(0, 500)]);
+export const audit = (userId: number, action: string, detail = "", before?: unknown, after?: unknown) =>
+  q("insert into audit_log (user_id, action, detail, before, after) values ($1,$2,$3,$4,$5)", [userId, action, detail.slice(0, 500), before === undefined ? null : JSON.stringify(before), after === undefined ? null : JSON.stringify(after)]);

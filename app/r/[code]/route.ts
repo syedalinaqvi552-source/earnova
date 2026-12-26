@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { one, q } from "@/lib/db";
-import { allow, isBot, visitorId } from "@/lib/security";
+import { allow, isBot, safeNext, visitorId } from "@/lib/security";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const code = (await params).code.toLowerCase().slice(0, 60);
-  const i = await one<{ id: number }>("select id from influencers where code = $1 and status = 'active'", [code]);
-  const res = new NextResponse(null, { status: 302, headers: { location: "/", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+  const i = await one<{ id: number }>("select id from influencers where lower(code) = $1 and status = 'active'", [code]);
+  const res = new NextResponse(null, { status: 302, headers: { location: safeNext(req.nextUrl.searchParams.get("to"), "/"), "cache-control": "no-store", "x-robots-tag": "noindex" } });
   if (!i || isBot(req.headers.get("user-agent"))) return res;
   const v = await visitorId();
   if (await allow(`ref:${v}`, 30, 3600)) {

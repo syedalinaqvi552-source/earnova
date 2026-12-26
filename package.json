@@ -8,8 +8,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:setup": "tsx --env-file-if-exists=.env scripts/db-setup.ts",
-    "test": "tsx --test tests/unit.test.ts",
+    "test": "tsx --test tests/unit.test.ts tests/money.test.ts",
     "test:e2e": "node tests/e2e.mjs",
+    "test:e2e:money": "node tests/e2e-money.mjs",
     "test:3d": "node tests/3d.mjs"
   },
   "dependencies": {

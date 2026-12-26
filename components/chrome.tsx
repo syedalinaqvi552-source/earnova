@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { Mark } from "./icons";
+import { isStaff } from "@/lib/roles";
 
 const NAV: [string, string][] = [["/opportunities", "Explore"], ["/categories", "Categories"], ["/countries", "Countries"], ["/campaigns", "Clipping"], ["/blog", "Guides"], ["/finder", "Finder"]];
 export function ThemeToggle() {
@@ -20,7 +21,7 @@ export function Header({ user, unread }: { user: { name: string; role: string } 
   useEffect(() => slide(), [path]);
   const active = (h: string) => path === h || path.startsWith(h + "/");
   const account = user ? (
-    <><Link href={user.role === "admin" ? "/admin" : "/dashboard"} className="btn btn-ink btn-sm">{user.role === "admin" ? "Admin" : "Dashboard"}{unread > 0 && <span className="rounded-full bg-neon px-1.5 text-xs text-night" aria-label={`${unread} unread notifications`}>{unread}</span>}</Link></>
+    <><Link href={user.role === "admin" ? "/admin" : isStaff(user.role) ? "/admin/money" : "/dashboard"} className="btn btn-ink btn-sm">{user.role === "admin" ? "Admin" : isStaff(user.role) ? "Staff" : "Dashboard"}{unread > 0 && <span className="rounded-full bg-neon px-1.5 text-xs text-night" aria-label={`${unread} unread notifications`}>{unread}</span>}</Link></>
   ) : (<><Link href="/login" className="btn btn-sm hover:bg-soft">Sign in</Link><Link href="/register" className="btn btn-go btn-sm">Join free</Link></>);
   return (
     <header className="site-head sticky top-0 z-40 px-2 pt-2 sm:px-4 sm:pt-3">
@@ -34,13 +35,15 @@ export function Header({ user, unread }: { user: { name: string; role: string } 
     </header>
   );
 }
-const dash = { user: [["/dashboard", "Overview"], ["/dashboard/saved", "Saved"], ["/dashboard/applications", "Applications"], ["/dashboard/earnings", "Earnings"], ["/dashboard/notifications", "Notifications"], ["/dashboard/influencer", "Influencer"], ["/dashboard/profile", "Profile"]],
-  admin: [["/admin", "Overview"], ["/admin/traffic", "Traffic"], ["/admin/platforms", "Platforms"], ["/admin/import", "Import and export"], ["/admin/submissions", "Review queue"], ["/admin/maintenance", "Links and duplicates"], ["/admin/categories", "Categories"], ["/admin/countries", "Countries"], ["/admin/campaigns", "Campaigns"], ["/admin/posts", "Blog posts"], ["/admin/ads", "Advertisements"], ["/admin/influencers", "Influencers"], ["/admin/referrals", "Referrals and payouts"], ["/admin/users", "Users"], ["/admin/subscribers", "Newsletter"], ["/admin/messages", "Messages"], ["/admin/settings", "Settings"]] } as const;
-export function SideNav({ kind, badges = {} }: { kind: "user" | "admin"; badges?: Record<string, number> }) {
-  const path = usePathname();
+const dash = { user: [["/dashboard", "Overview"], ["/dashboard/saved", "Saved"], ["/dashboard/applications", "Applications"], ["/dashboard/earnings", "Earnings"], ["/dashboard/notifications", "Notifications"], ["/dashboard/influencer", "Influencer"], ["/dashboard/advertiser", "Advertiser"], ["/dashboard/profile", "Profile"]],
+  admin: [["/admin", "Overview"], ["/admin/money", "Monetization"], ["/admin/traffic", "Traffic"], ["/admin/platforms", "Platforms"], ["/admin/import", "Import and export"], ["/admin/submissions", "Review queue"], ["/admin/maintenance", "Links and duplicates"], ["/admin/categories", "Categories"], ["/admin/countries", "Countries"], ["/admin/campaigns", "Campaigns"], ["/admin/posts", "Blog posts"], ["/admin/users", "Users"], ["/admin/subscribers", "Newsletter"], ["/admin/messages", "Messages"], ["/admin/settings", "Settings"]] } as const;
+/** `money` holds the monetization pages this person may open. It replaces the main admin menu while they are inside that section. */
+export function SideNav({ kind, badges = {}, money = [], owner }: { kind: "user" | "admin"; badges?: Record<string, number>; money?: [string, string][]; owner?: boolean }) {
+  const path = usePathname(), inside = kind === "admin" && (!owner || /^\/admin\/(money|ads|affiliate-|cpa-|ad-packages|influencers|advertisers)/.test(path));
+  const links: readonly (readonly [string, string])[] = inside ? [...(owner ? [["/admin", "← Main admin"] as const] : []), ...money] : dash[kind];
   return (
-    <nav aria-label={kind === "admin" ? "Admin" : "Dashboard"} className="-mx-5 flex gap-1 overflow-x-auto px-5 pb-2 lg:mx-0 lg:flex-col lg:px-0">
-      {dash[kind].map(([h, t]) => { const on = path === h || (h.split("/").length > 2 && path.startsWith(h + "/")); return <Link key={h} href={h} aria-current={on ? "page" : undefined} className={`flex shrink-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-[15px] font-medium whitespace-nowrap ${on ? "bg-violet-soft text-ink shadow-[inset_2px_0_0_var(--color-neon)]" : "text-muted hover:bg-soft hover:text-ink"}`}>{t}{badges[h] ? <span className="rounded-full bg-neon px-1.5 text-xs font-bold text-night">{badges[h]}</span> : null}</Link>; })}
+    <nav aria-label={inside ? "Monetization" : kind === "admin" ? "Admin" : "Dashboard"} className="-mx-5 flex gap-1 overflow-x-auto px-5 pb-2 lg:mx-0 lg:flex-col lg:px-0">
+      {links.map(([h, t]) => { const on = path === h || (h.split("/").length > 2 && h !== "/admin/money" && path.startsWith(h + "/")); return <Link key={h} href={h} aria-current={on ? "page" : undefined} className={`flex shrink-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-[15px] font-medium whitespace-nowrap ${on ? "bg-violet-soft text-ink shadow-[inset_2px_0_0_var(--color-neon)]" : "text-muted hover:bg-soft hover:text-ink"}`}>{t}{badges[h] ? <span className="rounded-full bg-neon px-1.5 text-xs font-bold text-night">{badges[h]}</span> : null}</Link>; })}
     </nav>
   );
 }

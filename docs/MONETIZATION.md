@@ -1,69 +1,98 @@
 # Monetization guide
 
-Everything here is **off by default**. The site is free for visitors and stays that way. Network rules change, so check the current terms of each one before you start.
+The site is free for visitors and has no paid memberships. Nothing here earns until you join a partner, enter your own details and switch it on. Open **Admin > Monetization**.
 
-## Before any of it
+- [INTEGRATIONS.md](INTEGRATIONS.md): AdSense, Adsterra, Monetag, conversion callbacks
+- [PAYMENTS.md](PAYMENTS.md): sponsor invoices, Stripe, bank transfer
+- [TESTING.md](TESTING.md): checks before you go live
 
-1. Fill in your contact email and legal name in **Admin > Settings**.
-2. Check that your hosting plan allows commercial use.
-3. Update the privacy and cookie policies to name the partners you use.
+## Accounts and details you need
 
-## Affiliate links
+| For | You need | Goes in |
+| --- | --- | --- |
+| Everything | Your own domain, HTTPS, hosting that allows commercial use | Your host |
+| Legal pages and invoices | Legal name, address, contact email | Settings, Integration Settings |
+| Affiliate links | An approved account with each partner, and your link | Affiliate Marketing |
+| Referral links | The invite link a platform gave you | Referral Management |
+| CPA offers | A CPA network account and approved offers | CPA Offers |
+| AdSense | An approved site, publisher ID, slot IDs, ads.txt line, certified consent message for Europe | Google AdSense |
+| AdSense import | A Google OAuth client and refresh token | Environment variables |
+| Adsterra | An approved site, banner or native unit keys, API key | Adsterra, environment variables |
+| Monetag | An approved site, in-page zone ID, script domain | Monetag, environment variables |
+| Card payments | A Stripe account in a supported country | Environment variables |
+| Email notices | An SMTP account | Environment variables |
+| Influencer payouts | Money to pay with, and a way to send it | You send it yourself |
 
-1. Join the platform's own affiliate program and read its rules.
-2. Open the platform in **Admin > Platforms** and paste your link into the affiliate field.
+## Staff accounts
 
-The visit button then uses that link, and a disclosure appears beside it. Clicks are counted in **Traffic**. The finder never looks at affiliate status, so a commission cannot change its results.
+The first admin comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD`, as the README explains. To add staff, ask them to register, then open **Users** and change their role.
 
-## Sponsored listings and campaigns
+| Role | Opens |
+| --- | --- |
+| Admin | Everything |
+| Marketing | Links, offers, ads, sponsors |
+| Finance | Revenue, payments, withdrawals, fraud |
 
-Mark a platform or campaign as sponsored and set the end date. It carries a "Sponsored" label, which cannot be turned off. The daily maintenance job ends expired sponsorships.
+Roles are checked on the server for every page, action and export.
 
-Agree the price, dates and content in writing. Do not accept advertisers who charge people for jobs, promise fixed income or ask for deposits.
+## How money is counted
 
-## Direct ads and brand partnerships
+| Status | Meaning |
+| --- | --- |
+| Estimated | An ad network reported it before its final figure |
+| Pending | A partner reported it and can still cancel it |
+| Confirmed | Approved or received. Only this is in the main totals |
+| Reversed | Cancelled. It stays in the history |
 
-1. In **Settings > Advertising**, turn on direct ads.
-2. In **Advertisements**, add the advertiser, text, image, link, placement and dates.
-3. Turn on that advertisement.
+A click is never a conversion. Each amount has one ledger entry with a unique key, so repeated callbacks, repeated imports and repeated payment messages add nothing. Entries cannot be deleted, not even in the database.
 
-Both switches must be on. Views and clicks are counted.
+When a network pays you, use **Transactions > Close a month of advertising**. The estimates become confirmed, and any difference is added as one adjustment.
 
-## Google AdSense
+Amounts in other currencies stay out of the totals until you add an exchange rate in **Integration Settings**.
 
-1. Launch with original content, then apply with your own domain.
-2. After approval, enter your publisher ID, paste the ads.txt line Google gives you, and turn AdSense on.
-3. Create ad units at Google and add each slot ID in **Advertisements**.
-4. Leave Auto ads' overlay formats (anchors and vignettes) off in your AdSense account, so ads never cover the page.
+## Affiliate and referral links
 
-If you have visitors from the EEA, the UK or Switzerland, Google requires a certified consent management platform for personalised ads. **The built-in cookie banner is not certified.** Google offers a free one under Privacy and messaging in AdSense.
+1. **Affiliate Marketing > Add network.** Enter the domains its links use. Links to any other domain are refused.
+2. **Add affiliate link.** Choose the listing, paste your link and set it to active.
+3. The listing's button uses the link, with a disclosure. Pause it, and the official website opens again.
 
-## Monetag and Adsterra
+Read each partner's rules on influencers. Set **Does the partner allow influencers to share this link and earn?** to "allowed" only when their terms say so. Influencers earn nothing from links marked "unknown" or "not allowed".
 
-1. Get your site approved, and create a **banner or native** unit only.
-2. Paste the code into an advertisement and turn on the network in Settings.
+## CPA offers
 
-Do not use popunders, push notifications, interstitials, direct links or "social bar" formats. They interrupt visitors, may imitate job offers and can breach AdSense policy. The code runs in an isolated frame that cannot redirect the page. Some formats will not work inside it, and that is intended.
-
-**Running these beside AdSense is a risk.** Get confirmation from each network first. If you are unsure, use AdSense alone.
-
-## Consent
-
-Outside networks load only after a visitor accepts advertising cookies. Direct ads set no cookies, so they can always appear.
-
-## Newsletter sponsorship
-
-Export subscribers from **Admin > Newsletter** into a mailing service. Label sponsored parts clearly and follow the email law of your readers' countries.
+Add a network, then an offer. Active offers appear on `/offers` for the countries and devices you chose. The commission is never shown to visitors. Conversions arrive by callback, or you can enter them by hand from the partner's report.
 
 ## Influencer program
 
-Applications can be accepted at once, but payouts are disabled.
+1. In **Influencer Management**, set the commission percentage and the hold.
+2. Approve applicants. Their link looks like `https://your-domain/?ref=ANEESA123`.
+3. When a partner confirms revenue from their visitors, a pending commission appears.
+4. After the hold, approve it. Open fraud flags block approval.
+5. Turn on payouts only when you have the money. Send each payment yourself, then mark it as paid with the reference.
 
-1. Decide what one valid signup is worth to you. If a visitor brings you $0.02, a $2 commission loses money. Start low.
-2. Set the default commission, holding period and minimum withdrawal in **Settings**. Individual rates are set on each influencer.
-3. Put money aside for the program, then enable payouts.
-4. When someone requests a withdrawal, pay them yourself through your bank or payment service, then mark the request as paid. **The site never moves money.**
+Advertising clicks and views never earn commission. If revenue is reversed after you paid, the amount is taken from the next commission.
 
-Fraud checks flag disposable email addresses, signups within seconds, repeated devices or networks, sudden bursts and accounts that match the influencer. Flagged signups always wait for you. Without SMTP email, every signup waits for you, because addresses cannot be confirmed.
+## Sponsored listings
 
-Commissions may be taxable and may need contracts. Ask an accountant in your country.
+Edit prices under **Sponsored Listings > Packages**. A company registers, sends a campaign, and you approve both. Approval creates an invoice. The campaign starts after a confirmed payment and ends by itself. Every place says **Sponsored**, and sponsors do not affect search order, listing facts or the finder.
+
+## Advertisement rules
+
+**Advertisement Placements** controls every position: on or off, network order, countries, device, daily limit and reserved height. The page also has the page limit and the master switch.
+
+The software always enforces these:
+
+- Popunders, push notifications, interstitials and redirects cannot be added.
+- Units run from an ID. Pasted scripts are never run.
+- Outside networks wait for consent and stay off for visitors who send Global Privacy Control.
+- One outside network runs at a time, unless you allow more. Get written confirmation from each network first.
+
+## Daily job
+
+`/api/cron` ends expired campaigns, approves commissions after the hold if you allow it, and imports ad reports. The README explains how to schedule it.
+
+## Honest limits
+
+- The legal pages are starting points. Have a qualified person check them.
+- The built-in cookie choice is not certified by Google. AdSense therefore stays off in Europe until you publish Google's own message and choose "google" in the AdSense settings.
+- Listing, tax and advertising rules differ by country. Check yours.

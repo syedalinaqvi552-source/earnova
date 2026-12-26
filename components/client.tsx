@@ -14,10 +14,10 @@ export function Submit({ children, className = "btn btn-go", name, value, confir
 export function ActionForm({ action, children, className, keep, inline }: { action: (s: FormState, f: FormData) => Promise<FormState>; children: React.ReactNode; className?: string; keep?: boolean; inline?: boolean }) {
   const [state, run] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => { if (state?.ok && !keep) ref.current?.reset(); }, [state, keep]);
-  // Submitting through a handler keeps typed values when the server returns an error.
+  const own = useRef(false); // React clears a form after every action. Only our own reset, after success, is let through.
+  useEffect(() => { if (state?.ok && !keep) { own.current = true; ref.current?.reset(); own.current = false; } }, [state, keep]);
   return (
-    <form ref={ref} className={className} action={run} onReset={(e) => { if (!(e.nativeEvent as any).isTrusted && (keep || !state?.ok)) e.preventDefault(); }}>
+    <form ref={ref} className={className} action={run} onReset={(e) => { if (!own.current) e.preventDefault(); }}>
       {children}
       <p role="status" className={`${inline ? "" : "mt-3"} text-sm font-semibold break-all empty:hidden ${state?.error ? "text-bad" : "text-go"}`}>{state?.error ?? state?.ok ?? ""}</p>
     </form>
@@ -29,7 +29,7 @@ export function Beacon() {
   useEffect(() => { if (!path.startsWith("/admin")) navigator.sendBeacon?.("/api/view", JSON.stringify({ path, ref: document.referrer })); }, [path]);
   return null;
 }
-export function Consent({ needed }: { needed: boolean }) {
+export function Consent({ needed, gpc }: { needed: boolean; gpc: boolean }) {
   const [show, setShow] = useState(false); const router = useRouter();
   useEffect(() => {
     if (needed && !/earnova_consent=/.test(document.cookie)) setShow(true);
@@ -38,16 +38,16 @@ export function Consent({ needed }: { needed: boolean }) {
     return () => removeEventListener("open-consent", open);
   }, [needed]);
   if (!show) return null;
-  const choose = (v: string) => { document.cookie = `earnova_consent=${v}; path=/; max-age=15552000; samesite=lax`; setShow(false); router.refresh(); };
+  const choose = (v: string) => { document.cookie = `earnova_consent=${v}; path=/; max-age=15552000; samesite=lax`; navigator.sendBeacon?.("/api/consent", JSON.stringify({ choice: v })); setShow(false); router.refresh(); };
   return (
     <div role="dialog" aria-label="Cookie choices" className="card fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl p-5 shadow-2xl sm:left-auto sm:mx-0">
       <p className="font-display text-lg font-bold">Cookie choices</p>
-      <p className="mt-1.5 text-sm leading-relaxed text-muted">We use essential cookies to keep you signed in. With your permission, advertising partners may also set cookies. The site works the same either way. <Link href="/cookies" className="link">Cookie policy</Link></p>
-      <div className="mt-4 flex flex-wrap gap-2"><button className="btn btn-ink btn-sm" onClick={() => choose("all")}>Accept advertising cookies</button><button className="btn btn-line btn-sm" onClick={() => choose("essential")}>Essential only</button></div>
+      <p className="mt-1.5 text-sm leading-relaxed text-muted">We use essential cookies to keep you signed in. With your permission, advertising partners may also set cookies. The site works the same either way.{gpc && " Your browser sends a Global Privacy Control signal, so advertising cookies stay off."} <Link href="/cookies" className="link">Cookie policy</Link></p>
+      <div className="mt-4 flex flex-wrap gap-2">{!gpc && <button className="btn btn-line btn-sm" onClick={() => choose("all")}>Accept advertising cookies</button>}<button className="btn btn-line btn-sm" onClick={() => choose("essential")}>Essential only</button></div>
     </div>
   );
 }
-export const ConsentLink = () => <button type="button" className="hover:text-white hover:underline" onClick={() => dispatchEvent(new Event("open-consent"))}>Cookie choices</button>;
+export const ConsentLink = ({ us }: { us: boolean }) => <button type="button" className="hover:text-white hover:underline" onClick={() => dispatchEvent(new Event("open-consent"))}>{us ? "Do not sell or share my personal information" : "Cookie choices"}</button>;
 
 type Hit = { label: string; sub: string; href: string };
 /** Search box with suggestions. It is a normal GET form, so it also works without JavaScript. */

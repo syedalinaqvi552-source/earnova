@@ -2,7 +2,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { one, q, tx } from "@/lib/db";
-import { audit, newToken, requireAdmin, sha } from "@/lib/security";
+import { audit, newToken, requireAdmin, requireArea, sha } from "@/lib/security";
+import { checkDestination, ownDomain } from "@/lib/tracking";
+import { unitProblem } from "@/lib/ads";
 import { ENTITIES } from "@/lib/admin-entities";
 import { domainOf, httpUrl, slugify } from "@/lib/listing";
 import { normaliseImport, writePlatform } from "@/lib/platform-write";
@@ -10,16 +12,16 @@ import { parseCsv } from "@/lib/csv";
 import { checkLinks } from "@/lib/links";
 import { findSimilar, runMaintenance } from "@/lib/maintenance";
 import { bust } from "@/lib/cache";
-import { setSetting, SETTINGS, siteUrl, getSettings } from "@/lib/settings";
-import { decideSignup } from "@/lib/referrals";
+import { cleanCode } from "@/lib/referrals";
+import { MONEY_GROUPS, setSetting, SETTINGS, siteUrl } from "@/lib/settings";
 import type { FormState } from "./auth";
 
 const done = () => { bust(); revalidatePath("/", "layout"); };
 
 export async function saveEntity(_: FormState, f: FormData): Promise<FormState> {
-  const me = await requireAdmin();
-  const name = String(f.get("_entity")), e = ENTITIES[name], id = Number(f.get("_id")) || 0;
-  if (!Object.hasOwn(ENTITIES, name)) return { error: "Unknown section." };
+  const name = String(f.get("_entity")), id = Number(f.get("_id")) || 0;
+  if (!Object.hasOwn(ENTITIES, name)) { await requireAdmin(); return { error: "Unknown section." }; }
+  const e = ENTITIES[name], me = await (e.area ? requireArea(e.area) : requireAdmin());
   if (!id && !e.create) return { error: "New entries cannot be created here." };
   const data: Record<string, any> = {};
   for (const fl of e.fields) {
@@ -28,12 +30,13 @@ export async function saveEntity(_: FormState, f: FormData): Promise<FormState> 
     if (fl.req && !raw) return { error: `${fl.label} is required.` };
     switch (fl.type) {
       case "bool": data[fl.k] = f.get(fl.k) === "on"; break;
-      case "num": case "platform": {
+      case "num": case "platform": case "network": {
         if (!raw) { data[fl.k] = fl.nullable ? null : 0; break; }
         const n = Number(raw); if (!isFinite(n) || n < 0) return { error: `${fl.label} must be a number.` }; data[fl.k] = n; break;
       }
       case "date": if (raw && !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { error: `${fl.label} is not a date.` }; data[fl.k] = raw || null; break;
       case "tags": data[fl.k] = raw.split(",").map((x) => x.trim()).filter(Boolean).map((x) => (fl.k.endsWith("_countries") ? x.toUpperCase() : x)); break;
+      case "geo": data[fl.k] = [...new Set(raw.toUpperCase().split(/[\s,]+/).filter(Boolean))]; if (data[fl.k].some((c: string) => !/^[A-Z]{2}$/.test(c))) return { error: `${fl.label} must be two-letter codes, for example PK.` }; break;
       case "lines": data[fl.k] = raw.split("\n").map((x) => x.trim()).filter(Boolean); break;
       case "url": { const u = raw ? httpUrl(raw) : ""; if (u === null) return { error: `${fl.label} must start with https://` }; data[fl.k] = u; break; }
       case "path": if (raw && !raw.startsWith("/") && !httpUrl(raw)) return { error: `${fl.label} must be a web address or a path such as /img/photo.webp.` }; data[fl.k] = raw; break;
@@ -43,11 +46,14 @@ export async function saveEntity(_: FormState, f: FormData): Promise<FormState> 
   }
   if (name === "platforms" && [...data.supported_countries, ...data.restricted_countries].some((c: string) => !/^[A-Z]{2}$/.test(c))) return { error: "Country codes must be two letters, for example PK." };
   if (name === "countries") { data.code = data.code.toUpperCase(); if (!/^[A-Z]{2}$/.test(data.code)) return { error: "The country code must be two letters." }; }
-  if (name === "influencers") data.code = slugify(data.code);
+  if (name === "influencers") { data.code = cleanCode(data.code); if (data.code.length < 3) return { error: "The code needs at least 3 letters or digits." }; if (data.commission_percent > 100) return { error: "The commission cannot be above 100%." }; }
+  const wrong = await checkMoney(name, data);
+  if (wrong) return { error: wrong };
   if (name === "users" && id === me.id && (data.role !== "admin" || data.status !== "active")) return { error: "You cannot remove your own admin access." };
   if ("slug" in data && name !== "platforms") data.slug = slugify(data.slug || data.name || data.title);
   if (name === "posts" && data.status === "published" && !data.published_at) data.published_at = new Date().toISOString().slice(0, 10);
 
+  const before = id && e.area ? await one(`select * from ${e.table} where id = $1`, [id]) : undefined;
   let newId = id;
   try {
     if (name === "platforms") {
@@ -73,10 +79,30 @@ export async function saveEntity(_: FormState, f: FormData): Promise<FormState> 
     console.error("Admin save failed:", err);
     return { error: "The entry could not be saved. Check the values and try again." };
   }
-  await audit(me.id, `${id ? "update" : "create"} ${name}`, `#${newId} ${data.name ?? data.title ?? ""}`);
+  await audit(me.id, `${id ? "update" : "create"} ${name}`, `#${newId} ${data.name ?? data.title ?? data.company ?? ""}`, before, e.area ? data : undefined);
   done();
   if (!id) redirect(`/admin/${name}/${newId}?saved=1`);
   return { ok: "Saved." };
+}
+/** Extra checks for anything that sends visitors, loads scripts or sets prices. */
+async function checkMoney(name: string, d: Record<string, any>): Promise<string> {
+  if (name === "platforms" && d.affiliate_url) return checkDestination(d.affiliate_url, [], ownDomain());
+  if (name === "affiliate-networks") {
+    d.tracking_domains = d.tracking_domains.map((x: string) => domainOf(/^https?:/.test(x) ? x : `https://${x}`) || "?");
+    if (d.tracking_domains.some((x: string) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x))) return "Each allowed domain must look like go.partner.com.";
+    if (!/^[\w-]{0,40}$/.test(d.click_param)) return "The click ID parameter may only use letters, digits, - and _.";
+  }
+  if (name === "affiliate-links" || name === "cpa-offers") {
+    if (!/^[A-Z]{3}$/.test(d.commission_currency = d.commission_currency.toUpperCase())) return "The currency must be three letters, for example USD.";
+    if (name === "affiliate-links" && !d.platform_id) return "Choose a listing.";
+    const n = d.network_id ? await one<{ tracking_domains: string[] }>("select tracking_domains from affiliate_networks where id = $1", [d.network_id]) : undefined;
+    if (name === "cpa-offers") { if (!n) return "Choose a network."; if (d.devices.some((x: string) => !["desktop", "android", "ios"].includes(x))) return "Devices can be desktop, android or ios."; }
+    if (d.commission_type === "percent" && d.commission_value > 100) return "The commission cannot be above 100%.";
+    return checkDestination(d.url ?? d.tracking_url, n?.tracking_domains ?? [], ownDomain());
+  }
+  if (name === "ad-packages" && !(d.days >= 1)) return "The length must be at least 1 day.";
+  if (name === "ads") { d.script_host = d.script_host.toLowerCase(); d.unit_id = d.unit_id.trim(); return d.enabled ? unitProblem(d) : ""; }
+  return "";
 }
 async function notifyInfluencer(id: number, status: string) {
   const i = await one<{ user_id: number }>("select user_id from influencers where id = $1", [id]);
@@ -85,11 +111,13 @@ async function notifyInfluencer(id: number, status: string) {
   await q("insert into notifications (user_id, title, body, href) select $1,$2,$3,'/dashboard/influencer' where not exists (select 1 from notifications where user_id=$1 and title=$2)", [i.user_id, title, status === "active" ? "Your referral link is ready to share." : "Open your influencer page for details."]);
 }
 export async function deleteEntity(f: FormData) {
-  const me = await requireAdmin();
-  const name = String(f.get("_entity")), id = Number(f.get("_id"));
-  if (!Object.hasOwn(ENTITIES, name) || !ENTITIES[name].remove || (name === "users" && id === me.id)) return;
-  await q(`delete from ${ENTITIES[name].table} where id = $1`, [id]);
-  await audit(me.id, `delete ${name}`, `#${id}`);
+  const name = String(f.get("_entity")), id = Number(f.get("_id")), e = Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : undefined;
+  const me = await (e?.area ? requireArea(e.area) : requireAdmin());
+  if (!e?.remove || (name === "users" && id === me.id)) return;
+  const before = await one(`select * from ${e.table} where id = $1`, [id]);
+  try { await q(`delete from ${e.table} where id = $1`, [id]); }
+  catch (err: any) { if (err?.code !== "23503") throw err; redirect(`/admin/${name}?inuse=1`); }
+  await audit(me.id, `delete ${name}`, `#${id}`, e.area ? before : undefined);
   done();
   redirect(`/admin/${name}`);
 }
@@ -172,18 +200,17 @@ export async function runAll(): Promise<FormState> {
   const me = await requireAdmin(), r = await runMaintenance();
   await audit(me.id, "run maintenance");
   done();
-  return { ok: `${r.campaignsExpired} campaigns expired, ${r.sponsorshipsEnded} sponsorships ended, ${r.referralsSettled} referrals settled, ${r.needReverification} listings need re-verification. Links: ${r.links.offline ? "no outbound access" : `${r.links.checked} checked`}.` };
+  return { ok: `${r.campaignsExpired} campaigns expired, ${r.sponsorshipsEnded} sponsorships ended, ${r.referralsSettled} referrals settled, ${r.commissionsApproved} commissions approved, ${r.sponsorCampaignsEnded} sponsor campaigns ended, ${r.needReverification} listings need re-verification. Links: ${r.links.offline ? "no outbound access" : `${r.links.checked} checked`}.` };
 }
 export async function saveSettings(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireAdmin();
-  for (const [k, s] of Object.entries(SETTINGS) as [string, { bool?: boolean; label: string }][]) {
+  for (const [k, s] of Object.entries(SETTINGS) as [string, { bool?: boolean; label: string; group: string }][]) {
+    if (MONEY_GROUPS.includes(s.group)) continue; // saved from the monetization dashboard
     const v = s.bool ? (f.get(k) === "on" ? "1" : "0") : String(f.get(k) ?? "").trim().slice(0, 5000);
     if (k.startsWith("social_") && v && !httpUrl(v)) return { error: `${s.label} must be a full web address.` };
-    if (k === "adsense_client" && v && !/^ca-pub-\d{10,20}$/.test(v)) return { error: "The AdSense ID looks like ca-pub-1234567890123456." };
-    if (/^(referral_(commission|hold_days|min_payout)|link_fail_limit|stale_days)$/.test(k) && !(Number(v) >= 0)) return { error: `${s.label} must be a number.` };
+    if (/^(link_fail_limit|stale_days)$/.test(k) && !(Number(v) >= 0)) return { error: `${s.label} must be a number.` };
     await setSetting(k, v);
   }
-  if (f.get("ads_adsense") === "on" && !f.get("adsense_client")) return { error: "Settings saved, but AdSense needs a publisher ID before ads can appear." };
   await audit(me.id, "update settings");
   done();
   return { ok: "Settings saved." };
@@ -194,22 +221,4 @@ export async function resetLink(_: FormState, f: FormData): Promise<FormState> {
   await q("insert into tokens (token_hash, user_id, kind, expires_at) values ($1,$2,'reset', now() + interval '24 hours')", [sha(t), id]);
   await audit(me.id, "create reset link", `user #${id}`);
   return { ok: `${siteUrl()}/reset?token=${t}` };
-}
-export async function decideReferral(f: FormData) {
-  const me = await requireAdmin(), v = String(f.get("verdict")), id = Number(f.get("id"));
-  if (v !== "valid" && v !== "rejected") return;
-  await decideSignup(id, v);
-  await audit(me.id, `referral ${v}`, `#${id}`);
-  revalidatePath("/admin/referrals");
-}
-export async function processWithdrawal(_: FormState, f: FormData): Promise<FormState> {
-  const me = await requireAdmin(), id = Number(f.get("id")), v = String(f.get("verdict"));
-  if (v !== "paid" && v !== "rejected") return null;
-  if (v === "paid" && (await getSettings()).referral_payouts !== "1") return { error: "Payouts are switched off in settings." };
-  const w = await one<{ influencer_id: number; amount: number }>("update withdrawals set status = $2, note = $3, processed_at = now() where id = $1 and status = 'requested' returning influencer_id, amount::float8 amount", [id, v, String(f.get("note") ?? "").slice(0, 300)]);
-  if (!w) return { error: "This request was already processed." };
-  await q("insert into notifications (user_id, title, body, href) select user_id, $2, $3, '/dashboard/influencer' from influencers where id = $1", [w.influencer_id, v === "paid" ? "Withdrawal paid" : "Withdrawal declined", `Your request for $${w.amount.toFixed(2)} was marked as ${v}.`]);
-  await audit(me.id, `withdrawal ${v}`, `#${id}`);
-  revalidatePath("/admin/referrals");
-  return { ok: "Updated." };
 }
