@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Driver, Query } from "@/lib/db";
 import { CATEGORIES, KINDS, fileUnder } from "./seed/categories";
 import { COUNTRIES } from "./seed/countries";
-import { AI_PICKS, PLATFORMS, CODE, CHECKED } from "./seed/platforms";
+import { PICKS, PLATFORMS, CODE, CHECKED } from "./seed/platforms";
 import { CAMPAIGNS } from "./seed/campaigns";
 import { POSTS } from "./seed/posts";
 import { REFERRAL_LINKS, TOP_PICKS } from "./seed/links";
@@ -53,7 +53,7 @@ async function seed(q: Query) {
 
   const platId: Record<string, number> = {};
   for (const [name, url, cats, summary, o = {}] of PLATFORMS) {
-    const kinds = cats.split(" ").map((c) => CODE[c]), filed = fileUnder(kinds, o), rest = filed.filter((s) => s !== "ai-training-jobs" || AI_PICKS.has(name)), slugs = rest.length ? rest : filed, st = o.st ?? (rest.length ? undefined : "draft"), skills = list(o.sk);
+    const kinds = cats.split(" ").map((c) => CODE[c]), filed = fileUnder(kinds, o), rest = filed.filter((s) => !PICKS[s] || PICKS[s].has(name)), slugs = rest.length ? rest : filed, st = o.st ?? (rest.length ? undefined : "draft"), skills = list(o.sk);
     for (const k of kinds.slice(0, 1)) { const s = KINDS[k]?.skill; if (s && !skills.some((x) => x.toLowerCase().includes(s.toLowerCase()))) skills.push(s); }
     const hasVerified = [o.pc, o.mc, o.minc, o.cc].includes("v");
     const row = {

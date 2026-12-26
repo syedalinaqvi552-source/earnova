@@ -11,7 +11,7 @@ import { hashPassword, verifyPassword } from "../lib/password";
 import { parseFilters } from "../lib/platforms";
 import { CATEGORIES, fileUnder } from "../db/seed/categories";
 import { COUNTRIES } from "../db/seed/countries";
-import { AI_PICKS, PLATFORMS, CODE } from "../db/seed/platforms";
+import { PICKS, PLATFORMS, CODE } from "../db/seed/platforms";
 
 test("CSV handles quotes, commas, line breaks and round trips", () => {
   const src = [{ name: 'A "quoted", name', note: "two\nlines", tags: ["x", "y"] }];
@@ -62,7 +62,11 @@ test("disposable email detection", () => { assert.ok(isDisposable("a@Mailinator.
 test("seed data is consistent", () => {
   const codes = new Set(COUNTRIES.map((c) => c[0])), slugs = new Set(CATEGORIES.map((c) => c.slug)), seen = new Set<string>();
   assert.equal(CATEGORIES.length, 10);
-  for (const n of AI_PICKS) { const p = (PLATFORMS as any[]).find((x) => x[0] === n); assert.ok(p && fileUnder(p[2].split(" ").map((c: string) => CODE[c])).includes("ai-training-jobs"), `${n} is missing from AI Training Jobs`); }
+  for (const [cat, names] of Object.entries(PICKS)) for (const n of names) {
+    const p = (PLATFORMS as any[]).find((x) => x[0] === n); assert.ok(p && fileUnder(p[2].split(" ").map((c: string) => CODE[c]), p[4]).includes(cat), `${n} is missing from ${cat}`);
+    if (cat !== "ai-training-jobs") assert.ok(!p[4].st && [p[4].pc, p[4].mc, p[4].minc, p[4].cc].includes("v"), `${n} has no verified detail`);
+  }
+  for (const c of ["remote-jobs", "microtasks"]) assert.equal(PICKS[c].size, 20);
   for (const [name, url, cats, , o = {}] of PLATFORMS as any[]) {
     const s = slugify(name); assert.ok(!seen.has(s), `duplicate slug ${s}`); seen.add(s);
     assert.ok(httpUrl(url)?.startsWith("https://"), `${name} url`);
