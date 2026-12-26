@@ -26,7 +26,7 @@ export default async function Page({ params }: P) {
   const alike = await listPlatforms({ category: p.cat_slugs[0], limit: 3, exclude: [p.id] });
   const mine = user ? (await savedIds(user.id)).filter((x) => x.platform_id === p.id).map((x) => x.kind) : [];
   if (user) await q("insert into recent_views (user_id, platform_id) values ($1,$2) on conflict (user_id, platform_id) do update set viewed_at = now()", [user.id, p.id]);
-  const name = (c: string) => { const x = countries.find((y) => y.code === c); return x ? <Link key={c} href={`/country/${x.slug}`} className="underline decoration-line underline-offset-4 hover:decoration-ink">{x.name}</Link> : <span key={c}>{c}</span>; };
+  const name = (c: string) => { const x = countries.find((y) => y.code === c); return x ? <Link key={c} href={`/country/${x.slug}`} className="underline decoration-line underline-offset-4 hover:decoration-ink">{x.name}</Link> : <span key={c}>{new Intl.DisplayNames("en", { type: "region" }).of(c) ?? c}</span>; };
   const names = (l: string[]) => <span className="flex flex-wrap gap-x-3 gap-y-1">{l.map(name)}</span>;
   const none = <span className="text-muted">Not verified</span>;
   const facts: [string, React.ReactNode, Conf?][] = [
