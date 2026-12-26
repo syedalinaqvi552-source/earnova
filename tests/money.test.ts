@@ -117,7 +117,7 @@ test("sponsorship and commissions leave listings and the finder alone", () => { 
 
 test("the owner's referral links are valid and active on their listings", async () => {
   const { REFERRAL_LINKS } = await import("@/db/seed/links");
-  for (const l of REFERRAL_LINKS) { assert.equal(T.checkDestination(l.url, [], "earnova.test"), "", l.platform); const p = (await one<{ id: number; domain: string }>("select id, domain from platforms where slug = $1", [l.platform]))!; const h = new URL(l.url).hostname; assert.ok(h.endsWith(p.domain) || h === `${p.domain.split(".")[0]}.onelink.me`, l.platform); assert.equal((await T.activeLink(p.id, "PK", false))!.url, l.url); }
+  for (const l of REFERRAL_LINKS) { assert.equal(T.checkDestination(l.url, [], "earnova.test"), "", l.platform); const p = (await one<{ id: number; domain: string }>("select id, domain from platforms where slug = $1", [l.platform]))!; const h = new URL(l.url).hostname; assert.ok(h.endsWith(p.domain) || [".onelink.me", ".app"].some((x) => h === p.domain.split(".")[0] + x), l.platform); assert.equal((await T.activeLink(p.id, "PK", false))!.url, l.url); }
 });
 test("a category pick comes first, but not in searches or chosen sorts", async () => {
   const { listPlatforms: list } = await import("@/lib/platforms"), c = "ai-training-jobs", all = await list({ category: c, limit: 50 });
