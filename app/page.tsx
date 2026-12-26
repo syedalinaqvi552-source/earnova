@@ -1,24 +1,22 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Compass } from "lucide-react";
+import { ArrowRight, Compass } from "lucide-react";
 import { getCategories, getCountries, listPlatforms, siteCounts, trendingPlatforms } from "@/lib/platforms";
 import { liveCampaigns, latestPosts } from "@/lib/content";
 import { savedSet } from "@/lib/saved";
-import { flag } from "@/lib/listing";
 import { CategoryCard } from "@/components/category-card";
 import { HeroGlobe } from "@/components/hero-globe";
 import { Model } from "@/components/model";
 import { ConfTag, Grid, Head, Logo } from "@/components/ui";
 import { AdSlot } from "@/components/ad-slot";
 import { SponsorBanner, Sponsors } from "@/components/sponsors";
-import { CampaignRow } from "@/components/campaign-row";
 
 export default async function Home() {
   const cats = await getCategories();
-  const [countries, n, trending, featured, [pick], campaigns, posts, saved] = await Promise.all([
-    getCountries(), siteCounts(), trendingPlatforms(6), listPlatforms({ featured: true, limit: 8 }), listPlatforms({ category: cats[0]?.slug, limit: 1 }), liveCampaigns(4), latestPosts(4), savedSet(),
+  const [countries, n, trending, featured, [pick], [camp], posts, saved] = await Promise.all([
+    getCountries(), siteCounts(), trendingPlatforms(6), listPlatforms({ featured: true, limit: 8 }), listPlatforms({ category: cats[0]?.slug, limit: 1 }), liveCampaigns(1), latestPosts(4), savedSet(),
   ]);
   // The first category's "Our pick" leads the floating cards. They show live directory records, never sample data.
-  const holo = pick ?? trending[0], camp = campaigns[0], brain = cats[0];
+  const holo = pick ?? trending[0], brain = cats[0];
   const logos = [...(holo ? [holo] : []), ...featured.filter((p) => p.id !== holo?.id)].slice(0, 7).map((x) => ({ slug: x.slug, name: x.name }));
   const wide = new Set([0, cats.length - 1]);
   return (
@@ -45,7 +43,7 @@ export default async function Home() {
         <div data-stagger className="grid [grid-auto-flow:dense] grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">{cats.map((c, i) => <CategoryCard key={c.slug} c={c} wide={wide.has(i)} />)}</div>
       </section>
 
-      <section className="wrap pt-20"><Head title="Trending platforms" text="Ordered by visits from people here. Editors choose the list until there is enough activity." href="/opportunities" cta="Explore all platforms" /><Grid items={trending} saved={saved} /></section>
+      <section className="wrap pt-20"><Head title="Trending platforms" text="Our picks come first. The rest are ordered by visits from people here, or chosen by editors until there is enough activity." href="/opportunities" cta="Explore all platforms" /><Grid items={trending} saved={saved} /></section>
       <div className="wrap"><SponsorBanner className="pt-16" /><Sponsors place="home" className="pt-20" /><AdSlot placement="home-middle" className="mt-12" /></div>
 
       <section className="wrap pt-20">
@@ -56,13 +54,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="wrap pt-20"><Head title="Opportunities by country" text="Each page hides platforms that exclude the country or only pay through a service that does not work there." href="/countries" cta={`All ${n.countries} countries`} />
-        <div data-stagger className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{countries.filter((c) => c.popular).sort((a, b) => a.id - b.id).slice(0, 20).map((c) => <Link key={c.code} href={`/country/${c.slug}`} data-tilt="8" className="card relative flex items-center gap-3 px-4 py-3.5 font-semibold"><span className="text-2xl" aria-hidden>{flag(c.code)}</span><span className="truncate">{c.name}</span></Link>)}</div>
-      </section>
-
-      <section className="wrap pt-20"><Head title="Latest clipping campaigns" text="Campaigns close when their budget runs out, so each shows the date we last checked it." href="/campaigns" cta="All campaigns" />
-        {campaigns.length ? <div className="card divide-y divide-line">{campaigns.map((c) => <CampaignRow key={c.id} c={c} />)}</div> : <p className="card p-6 text-muted">No campaigns are current right now. <Link href="/category/video-clipping" className="link">See clipping platforms</Link></p>}
-      </section>
       <div className="wrap"><AdSlot placement="home-lower" className="mt-12" /></div>
 
       <section className="wrap pt-20"><Head title="Guides to earning online" href="/blog" cta="Read all guides" />
@@ -71,8 +62,6 @@ export default async function Home() {
           <div>{posts.slice(1).map((p) => <Link key={p.slug} href={`/blog/${p.slug}`} className="group flex gap-4 border-t border-line py-4 first:border-0 first:pt-0"><img src={p.cover} alt="" width={150} height={100} loading="lazy" className="h-20 w-28 shrink-0 rounded-xl object-cover" /><span><b className="font-display text-lg leading-snug font-bold group-hover:underline">{p.title}</b></span></Link>)}</div>
         </div>
       </section>
-
-      <section className="wrap pt-20"><div data-reveal className="flex flex-wrap items-center gap-6 rounded-3xl bg-go-soft p-8"><BadgeCheck className="size-10 text-go" aria-hidden /><div className="min-w-60 flex-1"><h2 className="text-2xl font-bold">{n.checked} of {n.total} listings have verified details</h2><p className="mt-1 text-muted">The rest are labelled as unverified until an editor confirms them. You can help by sending a correction with a source.</p></div><Link href="/how-we-verify" className="btn btn-ink">How we verify <ArrowRight className="size-4" aria-hidden /></Link></div></section>
     </>
   );
 }

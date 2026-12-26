@@ -9,3 +9,5 @@ export const REFERRAL_LINKS: { platform: string; url: string }[] = [
 ];
 /** The listing the owner wants first in a category, labelled "Our pick". Change it later in Admin > Categories. */
 export const TOP_PICKS: Record<string, string> = { "ai-training-jobs": "micro1" };
+/** Listings the owner wants first under "Trending platforms" on the home page, in order. Change them later on each platform in Admin. */
+export const TRENDING_PINS = ["micro1", "atlas-capture"];

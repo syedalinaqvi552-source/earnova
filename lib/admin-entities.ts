@@ -15,7 +15,7 @@ export type Entity = {
 const CONF = ["verified", "estimated", "unverified"];
 const confHelp = "Use “verified” only when the platform's own site states it.";
 export const PLACEMENTS: Record<string, string> = {
-  "home-middle": "Homepage, between sections", "home-lower": "Homepage, above resources", "directory-top": "Search results, above the list", "directory-bottom": "Search results, below the list",
+  "home-middle": "Homepage, between sections", "home-lower": "Homepage, above guides", "directory-top": "Search results, above the list", "directory-bottom": "Search results, below the list",
   "category-top": "Category pages, above listings", "platform-side": "Listing page, side column", "platform-lower": "Listing page, below the details", "sidebar": "Search and categories, under the filters", "footer": "Above the footer on every page", "campaigns-top": "Clipping campaigns, above the list", "blog-body": "Blog article, after the text", "newsletter": "Beside the newsletter form",
 };
 
@@ -64,7 +64,7 @@ export const ENTITIES: Record<string, Entity> = {
       { k: "status_note", label: "Status note", type: "area", group: "Publishing" },
       { k: "last_verified_at", label: "Last verified", type: "date", nullable: true, group: "Publishing" },
       { k: "featured", label: "Featured", type: "bool", group: "Publishing" },
-      { k: "trending", label: "Editor's trending pick", type: "bool", group: "Publishing" },
+      { k: "trending", label: "Editor's trending pick", type: "bool", group: "Publishing" }, { k: "trending_rank", label: "Pin in Trending platforms", type: "num", nullable: true, group: "Publishing", help: "1 shows first, 2 second. Leave empty for no pin. Pinned listings carry an “Our pick” label." },
       { k: "cta", label: "Button text", type: "select", opts: ["Apply now", "Visit website", "Get started"], def: "Apply now", group: "Monetization" },
       { k: "sponsored", label: "Sponsored listing (always labelled)", type: "bool", group: "Monetization" },
       { k: "sponsored_until", label: "Sponsored until", type: "date", nullable: true, group: "Monetization" },

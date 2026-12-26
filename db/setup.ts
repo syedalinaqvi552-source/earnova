@@ -6,7 +6,7 @@ import { COUNTRIES } from "./seed/countries";
 import { PICKS, PLATFORMS, CODE, CHECKED } from "./seed/platforms";
 import { CAMPAIGNS } from "./seed/campaigns";
 import { POSTS } from "./seed/posts";
-import { REFERRAL_LINKS, TOP_PICKS } from "./seed/links";
+import { REFERRAL_LINKS, TOP_PICKS, TRENDING_PINS } from "./seed/links";
 import { slugify, domainOf, searchText, derivePros, deriveCons } from "@/lib/listing";
 import { hashPassword } from "@/lib/password";
 import { migrate } from "@/lib/migrate";
@@ -89,6 +89,7 @@ async function seed(q: Query) {
   for (const p of await insertAll(q, "platforms", Object.keys(rows[0]), rows.map((r) => Object.values(r)), "returning id, slug")) platId[p.slug] = p.id;
   await insertAll(q, "platform_categories", ["platform_id", "category_id", "is_primary"], filedUnder.flatMap(([p, slugs]) => slugs.map((s, i) => [platId[p], catId[s], i === 0])));
   for (const [cat, plat] of Object.entries(TOP_PICKS)) await q("update categories set top_platform_id = $2 where id = $1", [catId[cat], platId[plat]]);
+  for (const [i, slug] of TRENDING_PINS.entries()) await q("update platforms set trending_rank = $2 where slug = $1", [slug, i + 1]);
   for (const l of REFERRAL_LINKS)
     await q("insert into affiliate_links (name, platform_id, kind, url, status) values ($1,$2,'referral',$3,'active')", [`${l.platform} invite link`, platId[l.platform], l.url]);
   for (const c of CAMPAIGNS)

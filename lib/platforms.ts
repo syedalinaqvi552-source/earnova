@@ -112,12 +112,13 @@ export const listPlatforms = async (f: Filters) => (await searchPlatforms(f)).ro
 export const getPlatform = (slug: string) => one<Platform>(`select ${COLS} ${FROM} where p.slug = $1 and p.status <> 'draft'`, [slug]);
 export const platformsByIds = (ids: number[]) => ids.length ? q<Platform>(`select ${COLS} ${FROM} where p.id = any($1::int[]) and p.status <> 'draft'`, [ids]) : Promise.resolve([] as Platform[]);
 export const trendingPlatforms = async (limit: number) => {
-  // Real outbound clicks lead once there are enough of them. Until then the editor's picks are shown.
+  // Pinned listings come first and are labelled. Real outbound clicks lead the rest once there are enough of them. Until then the editor's picks are shown.
+  const pins = (await q<{ id: number }>("select id from platforms where trending_rank is not null and status = 'active' order by trending_rank, id limit $1", [limit])).map((p) => p.id);
   const hot = await q<{ platform_id: number }>(
     `select platform_id from outbound_clicks o join platforms p on p.id = o.platform_id and p.status = 'active'
      where o.created_at > now() - interval '14 days' group by platform_id having count(distinct o.visitor) >= 5 order by count(distinct o.visitor) desc limit $1`, [limit]);
-  const ids = hot.map((h) => h.platform_id);
-  const a = (await platformsByIds(ids)).sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id));
+  const ids = [...new Set([...pins, ...hot.map((h) => h.platform_id)])].slice(0, limit);
+  const a = (await platformsByIds(ids)).sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id)).map((p) => ({ ...p, pinned: pins.includes(p.id) }));
   return a.length >= limit ? a : [...a, ...(await listPlatforms({ trending: true, limit: limit - a.length, exclude: ids }))];
 };
 export const siteCounts = () => cached("counts", 60, async () => (await one<Row>(

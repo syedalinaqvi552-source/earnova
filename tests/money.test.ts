@@ -162,7 +162,7 @@ test("an older database is upgraded without losing balances, and only once", asy
   await d.exec(readFileSync("db/schema.sql", "utf8"));
   await d.exec(`insert into users (email,name,password_hash) values ('i@x.co','I','x'),('f@x.co','F','x'); insert into influencers (user_id, code, status) values (1,'oldcode','active'); insert into referral_signups (influencer_id,user_id,status,commission) values (1,2,'valid',9); insert into withdrawals (influencer_id, amount, status) values (1,4,'paid');
     insert into ads (name, placement, network, enabled, embed_code) values ('old','home-middle','adsterra',true,'<script>x</script>');`);
-  assert.deepEqual(await migrate(d as any), ["001_monetization.sql", "002_category_pick.sql"]); assert.deepEqual(await migrate(d as any), []);
+  assert.deepEqual(await migrate(d as any), ["001_monetization.sql", "002_category_pick.sql", "003_trending_pins.sql"]); assert.deepEqual(await migrate(d as any), []);
   assert.equal(Number((await d.q("select sum(amount) s from commissions where status = 'approved' and withdrawal_id is null"))[0].s), 5); const a = (await d.q("select * from ads"))[0]; assert.equal(a.enabled, false); assert.equal(a.embed_code, "");
   assert.equal((await d.q("select count(*)::int n from pg_tables where schemaname='public' and not rowsecurity"))[0].n, 0, "row level security on every table"); await l.close();
 });
