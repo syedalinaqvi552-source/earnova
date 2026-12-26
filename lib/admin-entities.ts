@@ -77,7 +77,7 @@ export const ENTITIES: Record<string, Entity> = {
     fields: [
       { k: "name", label: "Name", type: "text", req: true }, { k: "slug", label: "URL slug", type: "text" }, { k: "tagline", label: "Tagline", type: "text" }, { k: "description", label: "Description", type: "area" },
       { k: "how_it_works", label: "How it works", type: "area" }, { k: "typical_process", label: "Typical application process", type: "area" }, { k: "icon", label: "Icon name", type: "text", def: "Sparkles", help: "Reuse an icon name from another category." }, { k: "image", label: "Image", type: "path" },
-      { k: "sort", label: "Order", type: "num", def: "100" }, { k: "top_platform_id", label: "Show this platform first", type: "platform", nullable: true, help: "It carries an “Our pick” label. Choose a listing filed in this category." }, { k: "seo_title", label: "SEO title", type: "text" }, { k: "seo_description", label: "SEO description", type: "area" }, { k: "active", label: "Active", type: "bool", def: "1" },
+      { k: "sort", label: "Order", type: "num", def: "100" }, { k: "top_platform_id", label: "Show this platform first", type: "platform", nullable: true, help: "It carries an “Our pick” label. Choose a listing filed in this category." }, { k: "next_picks", label: "Then show these, in order", type: "tags", help: "Use the last part of each listing's page address, separated by commas, such as atlas-capture, claru. They carry the same label." }, { k: "seo_title", label: "SEO title", type: "text" }, { k: "seo_description", label: "SEO description", type: "area" }, { k: "active", label: "Active", type: "bool", def: "1" },
     ],
   },
   countries: {
