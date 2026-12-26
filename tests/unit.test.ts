@@ -66,7 +66,7 @@ test("seed data is consistent", () => {
     const p = (PLATFORMS as any[]).find((x) => x[0] === n); assert.ok(p && fileUnder(p[2].split(" ").map((c: string) => CODE[c]), p[4]).includes(cat), `${n} is missing from ${cat}`);
     if (cat !== "ai-training-jobs") assert.ok(!p[4].st && [p[4].pc, p[4].mc, p[4].minc, p[4].cc].includes("v"), `${n} has no verified detail`);
   }
-  for (const c of ["remote-jobs", "microtasks"]) assert.equal(PICKS[c].size, 20);
+  for (const [c, s] of Object.entries(PICKS)) if (c !== "ai-training-jobs") assert.equal(s.size, 20, c);
   for (const [name, url, cats, , o = {}] of PLATFORMS as any[]) {
     const s = slugify(name); assert.ok(!seen.has(s), `duplicate slug ${s}`); seen.add(s);
     assert.ok(httpUrl(url)?.startsWith("https://"), `${name} url`);
