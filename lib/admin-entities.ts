@@ -96,7 +96,7 @@ export const ENTITIES: Record<string, Entity> = {
     list: [["title", "Title"], ["topic", "Topic"], ["status", "Status"], ["published_at", "Published"]], view: (r) => `/blog/${r.slug}`,
     fields: [
       { k: "title", label: "Title", type: "text", req: true }, { k: "slug", label: "URL slug", type: "text" }, { k: "excerpt", label: "Summary", type: "area" },
-      { k: "body", label: "Article (Markdown)", type: "area", tall: true, req: true, help: "Insert live listings with {{platforms category=freelancing limit=4}}. Options: category, payment, country, beginner=1, nopaypal=1, limit." },
+      { k: "body", label: "Article (Markdown)", type: "area", tall: true, req: true, help: "Insert live listings with {{platforms category=remote-jobs limit=4}}. Options: category, q (search words in quotes), payment, country, beginner=1, nopaypal=1, limit." },
       { k: "cover", label: "Cover image", type: "path" }, { k: "topic", label: "Topic", type: "text" }, { k: "author", label: "Author", type: "text", def: "Earnova editorial" }, { k: "status", label: "Status", type: "select", opts: ["draft", "published"], def: "draft" }, { k: "published_at", label: "Publish date", type: "date", nullable: true }, { k: "seo_title", label: "SEO title", type: "text" }, { k: "seo_description", label: "SEO description", type: "area" },
     ],
   },

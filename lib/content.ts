@@ -21,7 +21,7 @@ export async function renderPost(body: string) {
   for (const [i, s] of body.split(/\{\{platforms([^}]*)\}\}/).entries()) {
     if (i % 2 === 0) { if (s.trim()) parts.push({ html: html(s) }); continue; }
     const o = Object.fromEntries([...s.matchAll(/(\w+)=(?:"([^"]*)"|(\S+))/g)].map((m) => [m[1], m[2] ?? m[3]]));
-    const f: Filters = { category: o.category, payment: o.payment, country: o.country, beginner: o.beginner === "1", nopaypal: o.nopaypal === "1", limit: Math.min(12, Number(o.limit) || 6) };
+    const f: Filters = { q: o.q, category: o.category, payment: o.payment, country: o.country, beginner: o.beginner === "1", nopaypal: o.nopaypal === "1", limit: Math.min(12, Number(o.limit) || 6) };
     const list = await listPlatforms(f);
     if (list.length) parts.push({ platforms: list });
   }

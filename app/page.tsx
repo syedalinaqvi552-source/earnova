@@ -25,7 +25,7 @@ export default async function Home() {
   const logos = featured.slice(0, 7).map((x) => ({ slug: x.slug, name: x.name }));
   // Floating cards show live directory records, never sample data.
   const holo = trending.find((x) => x.pay_text && x.pay_confidence === "verified") ?? trending[0], camp = campaigns[0], brain = cats[0];
-  const wide = new Set([0, 6, 13, 21]);
+  const wide = new Set([0, cats.length - 1]);
   return (
     <>
       <section className="dark relative isolate -mt-[76px] overflow-hidden bg-night pt-[76px]">
@@ -62,7 +62,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="wrap pt-28"><Head title="Featured opportunities" text="One editor's pick from each of six categories." /><Grid items={feat} saved={saved} /></section>
+      <section className="wrap pt-28"><Head title="Featured opportunities" text="Editor's picks from different categories." /><Grid items={feat} saved={saved} /></section>
       <section className="wrap pt-28"><Head title="Good first steps for beginners" text="No previous experience asked for, with at least one detail verified." href="/opportunities?beginner=1&noexp=1" cta="See all beginner options" /><Grid items={starters} saved={saved} /></section>
 
       <section className="wrap grid gap-14 pt-28 lg:grid-cols-2">

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Driver, Query } from "@/lib/db";
-import { CATEGORIES } from "./seed/categories";
+import { CATEGORIES, KINDS, fileUnder } from "./seed/categories";
 import { COUNTRIES } from "./seed/countries";
 import { PLATFORMS, CODE, CHECKED } from "./seed/platforms";
 import { CAMPAIGNS } from "./seed/campaigns";
@@ -49,18 +49,19 @@ async function seed(q: Query) {
 
   const platId: Record<string, number> = {};
   for (const [name, url, cats, summary, o = {}] of PLATFORMS) {
-    const slugs = cats.split(" ").map((c) => CODE[c]);
+    const kinds = cats.split(" ").map((c) => CODE[c]), slugs = fileUnder(kinds, o), skills = list(o.sk);
+    for (const k of kinds.slice(0, 1)) { const s = KINDS[k]?.skill; if (s && !skills.some((x) => x.toLowerCase().includes(s.toLowerCase()))) skills.push(s); }
     const hasVerified = [o.pc, o.mc, o.minc, o.cc].includes("v");
     const row = {
       slug: slugify(name), name, website_url: url, domain: domainOf(url), summary, description: o.d ?? "",
-      earning_method: o.m ?? catBy[slugs[0]].method,
+      earning_method: o.m ?? (KINDS[kinds[0]] ?? catBy[kinds[0]]).method,
       pay_text: o.pay ?? "", pay_min_hourly: o.h?.[0] ?? null, pay_max_hourly: o.h?.[1] ?? null, pay_confidence: conf(o.pay ? o.pc : undefined),
       country_scope: o.c === "W" ? "worldwide" : o.c ? "selected" : "unverified",
       supported_countries: o.c && o.c !== "W" ? o.c.split(" ") : [], restricted_countries: list(o.r, " "),
       country_note: o.cn ?? "", country_confidence: conf(o.cc),
       payment_methods: list(o.pm), payment_confidence: conf(o.mc),
       min_withdrawal: o.min ?? "", min_withdrawal_confidence: conf(o.min ? o.minc : undefined),
-      skills: list(o.sk), experience_level: o.x === "p" ? "professional" : o.x === "s" ? "some" : "none", experience_note: o.xn ?? "",
+      skills, experience_level: o.x === "p" ? "professional" : o.x === "s" ? "some" : "none", experience_note: o.xn ?? "",
       registration_cost: o.cost ?? "", free_registration: !o.paid, beginner_friendly: !!o.b, mobile: !!o.mob, desktop: !o.nodesk,
       budget_required: o.bud ?? 0, application_process: o.ap ?? "",
       pros: list(o.pro, "|"), cons: list(o.con, "|"), sources: list(o.src, "|"),
@@ -68,7 +69,7 @@ async function seed(q: Query) {
       featured: !!o.f && !o.st, trending: !!o.t && !o.st,
     };
     row.pros = derivePros(row); row.cons = deriveCons(row);
-    const full = { ...row, search_text: searchText({ ...row, categories: slugs.map((s) => catBy[s].name) }) };
+    const full = { ...row, search_text: searchText({ ...row, categories: [...slugs.map((s) => catBy[s].name), ...kinds.flatMap((k) => KINDS[k]?.name ?? [])] }) };
     const keys = Object.keys(full);
     const [r] = await q<{ id: number }>(`insert into platforms (${keys.join(",")}) values (${keys.map((_, i) => `$${i + 1}`).join(",")}) returning id`, Object.values(full));
     platId[row.slug] = r.id;

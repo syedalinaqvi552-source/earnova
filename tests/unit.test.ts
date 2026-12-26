@@ -9,7 +9,7 @@ import { rank, scorePlatform, SKILLS, type Answers } from "../lib/recommend";
 import { isDisposable } from "../lib/referrals";
 import { hashPassword, verifyPassword } from "../lib/password";
 import { parseFilters } from "../lib/platforms";
-import { CATEGORIES } from "../db/seed/categories";
+import { CATEGORIES, fileUnder } from "../db/seed/categories";
 import { COUNTRIES } from "../db/seed/countries";
 import { PLATFORMS, CODE } from "../db/seed/platforms";
 
@@ -43,7 +43,7 @@ test("import validation reports bad rows", () => {
 });
 test("filters ignore unexpected values", () => { const f = parseFilters({ category: "'; drop table", sort: "evil", page: "-4" }); assert.ok((f as any).page >= 1 || (f as any).page === undefined); });
 
-const P: any = { id: 1, slug: "x", cat_slugs: ["transcription"], cat_names: ["Transcription"], restricted_countries: [], supported_countries: [], country_scope: "worldwide", country_confidence: "verified", payment_methods: ["PayPal", "Payoneer"], mobile: false, desktop: true, experience_level: "none", beginner_friendly: true, budget_required: 0, skills: ["typing"], pay_max_hourly: null, last_verified_at: null, featured: false };
+const P: any = { id: 1, slug: "x", cat_slugs: ["remote-jobs"], cat_names: ["Remote Jobs"], restricted_countries: [], supported_countries: [], country_scope: "worldwide", country_confidence: "verified", payment_methods: ["PayPal", "Payoneer"], mobile: false, desktop: true, experience_level: "none", beginner_friendly: true, budget_required: 0, skills: ["typing"], pay_max_hourly: null, last_verified_at: null, featured: false };
 const A: Answers = { country: "PK", skills: [Object.keys(SKILLS)[0]], experience: "none", hours: 2, goal: 100, devices: ["computer"], payments: ["Payoneer"], budget: 0 };
 const PK: any = { code: "PK", name: "Pakistan", blocked_methods: ["PayPal"] };
 test("finder enforces hard limits", () => {
@@ -61,11 +61,11 @@ test("disposable email detection", () => { assert.ok(isDisposable("a@Mailinator.
 
 test("seed data is consistent", () => {
   const codes = new Set(COUNTRIES.map((c) => c[0])), slugs = new Set(CATEGORIES.map((c) => c.slug)), seen = new Set<string>();
-  assert.equal(CATEGORIES.length, 24);
+  assert.equal(CATEGORIES.length, 10);
   for (const [name, url, cats, , o = {}] of PLATFORMS as any[]) {
     const s = slugify(name); assert.ok(!seen.has(s), `duplicate slug ${s}`); seen.add(s);
     assert.ok(httpUrl(url)?.startsWith("https://"), `${name} url`);
-    for (const c of cats.split(" ")) assert.ok(slugs.has(CODE[c as keyof typeof CODE]), `${name} category ${c}`);
+    for (const c of cats.split(" ")) assert.ok(fileUnder([CODE[c as keyof typeof CODE]]).every((s) => slugs.has(s)), `${name} category ${c}`);
     if (o.c && o.c !== "W") for (const c of o.c.split(" ")) assert.ok(codes.has(c), `${name} country ${c}`);
     if ([o.pc, o.mc, o.minc, o.cc].includes("v")) assert.ok(o.src, `${name} claims a verified fact without a source`);
     if (o.h) assert.ok(o.pay && o.pc, `${name} has an hourly figure without a published or reported rate`);

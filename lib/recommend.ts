@@ -9,22 +9,22 @@ export type Match = { platform: Platform; score: number; reasons: string[]; caut
 
 /** Skills offered in the finder, and the categories and listing skills each one points to. */
 export const SKILLS: Record<string, { cats: string[]; words: string[] }> = {
-  "Writing and editing": { cats: ["ai-training-jobs", "freelancing", "content-creation"], words: ["writing", "editing", "grammar", "copywriting"] },
-  "Languages": { cats: ["translation", "ai-training-jobs", "online-tutoring"], words: ["languages", "translation", "arabic", "indian languages", "english"] },
-  "Design": { cats: ["print-on-demand", "digital-products", "freelancing"], words: ["design", "graphic design", "illustration"] },
-  "Programming": { cats: ["freelancing", "ai-training-jobs", "game-development", "remote-jobs"], words: ["coding", "software engineering", "development", "game development", "app development"] },
+  "Writing and editing": { cats: ["ai-training-jobs", "remote-jobs", "content-creation"], words: ["writing", "editing", "grammar", "copywriting"] },
+  "Languages": { cats: ["online-tutoring", "ai-training-jobs", "remote-jobs"], words: ["languages", "translation", "arabic", "indian languages", "english"] },
+  "Design": { cats: ["passive-income", "remote-jobs"], words: ["design", "graphic design", "illustration"] },
+  "Programming": { cats: ["remote-jobs", "ai-training-jobs", "content-creation"], words: ["coding", "software engineering", "development", "game development", "app development"] },
   "Video editing": { cats: ["video-clipping", "content-creation", "ugc"], words: ["video editing", "video", "short-form video"] },
   "On camera or photography": { cats: ["ugc", "influencer-campaigns", "passive-income"], words: ["on-camera", "photography", "smartphone photography"] },
-  "Voice and speaking": { cats: ["voice-recording", "website-app-testing", "research-studies"], words: ["voice-over", "speaking", "speaking aloud", "conversation", "narration"] },
-  "Listening and typing": { cats: ["transcription", "audio-call-reviewing"], words: ["listening", "typing"] },
-  "Teaching": { cats: ["online-tutoring", "digital-products"], words: ["teaching", "academic subjects", "teaching children"] },
+  "Voice and speaking": { cats: ["microtasks", "ai-training-jobs"], words: ["voice-over", "speaking", "speaking aloud", "conversation", "narration"] },
+  "Listening and typing": { cats: ["microtasks", "remote-jobs"], words: ["listening", "typing", "transcription"] },
+  "Teaching": { cats: ["online-tutoring", "content-creation"], words: ["teaching", "academic subjects", "teaching children"] },
   "Admin and organisation": { cats: ["virtual-assistant", "remote-jobs"], words: ["admin", "customer support", "executive support", "phone calls"] },
-  "Marketing and social media": { cats: ["affiliate-marketing", "influencer-campaigns", "freelancing"], words: ["marketing", "audience", "content", "seo"] },
-  "Expert knowledge": { cats: ["ai-training-jobs", "research-studies"], words: ["subject expertise", "professional expertise", "industry expertise", "academic expertise"] },
-  "No particular skill yet": { cats: ["microtasks", "paid-surveys", "website-app-testing", "data-annotation"], words: ["attention to detail", "web research"] },
+  "Marketing and social media": { cats: ["influencer-campaigns", "passive-income", "remote-jobs"], words: ["marketing", "audience", "content", "seo"] },
+  "Expert knowledge": { cats: ["ai-training-jobs", "remote-jobs"], words: ["subject expertise", "professional expertise", "industry expertise", "academic expertise"] },
+  "No particular skill yet": { cats: ["microtasks", "ai-training-jobs"], words: ["attention to detail", "web research", "data annotation"] },
 };
 // Categories that rarely pay in the first weeks.
-const SLOW = new Set(["passive-income", "digital-products", "print-on-demand", "content-creation", "affiliate-marketing", "game-development"]);
+const SLOW = new Set(["passive-income", "content-creation"]);
 const LEVEL = { none: 0, some: 1, professional: 2 };
 
 /** Scores one listing. Returns null when a hard requirement rules it out. Pure, so it is easy to test. */

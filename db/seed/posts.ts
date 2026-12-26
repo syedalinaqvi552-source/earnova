@@ -1,5 +1,5 @@
 // Articles are Markdown. {{platforms ...}} inserts live listings from the database, so
-// articles stay current when a listing changes. Options: category, payment, country, beginner, nopaypal, limit.
+// articles stay current when a listing changes. Options: category, q (search words in quotes), payment, country, beginner, nopaypal, limit.
 type P = { slug: string; title: string; excerpt: string; topic: string; cover: string; body: string };
 export const POSTS: P[] = [
   {
@@ -13,17 +13,17 @@ Check the payout method before anything else. If a site only pays through PayPal
 
 ## 2. What do you already know how to do?
 
-Skilled work pays more than general tasks. If you can write, design, code, teach or translate, begin with [freelancing](/category/freelancing) or [tutoring](/category/online-tutoring).
+Skilled work pays more than general tasks. If you can write, design, code, teach or translate, begin with [freelancing](/opportunities?q=freelancing) or [tutoring](/category/online-tutoring).
 
-{{platforms category=freelancing limit=4}}
+{{platforms q="freelancing" limit=4}}
 
-If you have no particular skill to sell yet, look at [AI training](/category/ai-training-jobs), [website testing](/category/website-app-testing) or [research studies](/category/research-studies). They ask for care and clear communication rather than a portfolio.
+If you have no particular skill to sell yet, look at [AI training](/category/ai-training-jobs), [website testing](/opportunities?q=website+testing) or [research studies](/opportunities?q=research+studies). They ask for care and clear communication rather than a portfolio.
 
-{{platforms category=research-studies beginner=1 limit=4}}
+{{platforms q="research studies" beginner=1 limit=4}}
 
 ## 3. How soon do you need the money?
 
-Tasks and studies can pay within weeks, but the ceiling is low. Freelancing takes longer to start and grows. [Digital products](/category/digital-products) and [content](/category/content-creation) take longest and may never pay, so avoid relying on them for rent.
+Tasks and studies can pay within weeks, but the ceiling is low. Freelancing takes longer to start and grows. [Digital products](/opportunities?q=digital+products) and [content](/category/content-creation) take longest and may never pay, so avoid relying on them for rent.
 
 ## A sensible first month
 
@@ -73,7 +73,7 @@ Join several platforms, withdraw often and keep your own record of hours. Drough
 
 You use a site and say what you think. UserTesting publishes $4 for short tests and $10 for 15 to 20 minute tests. You will not qualify for every test.
 
-{{platforms category=website-app-testing beginner=1 limit=4}}
+{{platforms q="website testing" beginner=1 limit=4}}
 
 ## Research studies
 
@@ -81,9 +81,9 @@ Prolific requires researchers to pay at least £6 or $8 an hour, which is better
 
 ## Transcription
 
-[Transcription](/category/transcription) needs good listening and grammar. GoTranscript states $0.50 to $1.20 per audio minute. Expect to spend several minutes working on each minute of audio at first.
+[Transcription](/opportunities?q=transcription) needs good listening and grammar. GoTranscript states $0.50 to $1.20 per audio minute. Expect to spend several minutes working on each minute of audio at first.
 
-{{platforms category=transcription beginner=1 limit=3}}
+{{platforms q="transcription" beginner=1 limit=3}}
 
 ## Conversation tutoring
 
@@ -95,7 +95,7 @@ These are the easiest to join and the lowest paid. Humanatic's own FAQ mentions 
 
 ## Selling a simple service
 
-Data entry, product listing, video captioning and basic design can all be sold on [freelance marketplaces](/category/freelancing). Make two or three samples so clients have something to judge.
+Data entry, product listing, video captioning and basic design can all be sold on [freelance marketplaces](/opportunities?q=freelancing). Make two or three samples so clients have something to judge.
 
 ## Warning signs
 
@@ -260,7 +260,7 @@ Some companies set rates by location. The same task can pay differently in Lagos
 
 ## Widely available platforms
 
-{{platforms category=freelancing limit=6}}
+{{platforms q="freelancing" limit=6}}
 
 ## Please do not use a VPN to get around limits
 
