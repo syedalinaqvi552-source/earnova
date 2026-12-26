@@ -117,7 +117,7 @@ test("sponsorship and commissions leave listings and the finder alone", () => { 
 
 test("the owner's referral links are valid and active on their listings", async () => {
   const { REFERRAL_LINKS } = await import("@/db/seed/links");
-  for (const l of REFERRAL_LINKS) { assert.equal(T.checkDestination(l.url, [], "earnova.test"), "", l.platform); const p = (await one<{ id: number; domain: string }>("select id, domain from platforms where slug = $1", [l.platform]))!; const h = new URL(l.url).hostname; assert.ok(h.endsWith(p.domain) || [".onelink.me", ".app"].some((x) => h === p.domain.split(".")[0] + x), l.platform); assert.equal((await T.activeLink(p.id, "PK", false))!.url, l.url); }
+  for (const l of REFERRAL_LINKS) { assert.equal(T.checkDestination(l.url, [], "earnova.test"), "", l.platform); const p = (await one<{ id: number; domain: string }>("select id, domain from platforms where slug = $1", [l.platform]))!; const h = new URL(l.url).hostname; assert.ok(h.endsWith(p.domain) || [".onelink.me", ".app", ".cello.so"].some((x) => h === p.domain.split(".")[0] + x), l.platform); assert.equal((await T.activeLink(p.id, "PK", false))!.url, l.url); }
 });
 test("category picks lead in the chosen order, but not in searches or chosen sorts", async () => {
   const { listPlatforms: list } = await import("@/lib/platforms"), c = "ai-training-jobs", all = await list({ category: c, limit: 50 });
@@ -162,7 +162,7 @@ test("an older database is upgraded without losing balances, and only once", asy
   await d.exec(readFileSync("db/schema.sql", "utf8"));
   await d.exec(`insert into users (email,name,password_hash) values ('i@x.co','I','x'),('f@x.co','F','x'); insert into influencers (user_id, code, status) values (1,'oldcode','active'); insert into referral_signups (influencer_id,user_id,status,commission) values (1,2,'valid',9); insert into withdrawals (influencer_id, amount, status) values (1,4,'paid');
     insert into ads (name, placement, network, enabled, embed_code) values ('old','home-middle','adsterra',true,'<script>x</script>');`);
-  assert.deepEqual(await migrate(d as any), ["001_monetization.sql", "002_category_pick.sql", "003_trending_pins.sql", "004_category_order.sql"]); assert.deepEqual(await migrate(d as any), []);
+  assert.deepEqual(await migrate(d as any), ["001_monetization.sql", "002_category_pick.sql", "003_trending_pins.sql", "004_category_order.sql", "005_clipping_links.sql"]); assert.deepEqual(await migrate(d as any), []);
   assert.equal(Number((await d.q("select sum(amount) s from commissions where status = 'approved' and withdrawal_id is null"))[0].s), 5); const a = (await d.q("select * from ads"))[0]; assert.equal(a.enabled, false); assert.equal(a.embed_code, "");
   assert.equal((await d.q("select count(*)::int n from pg_tables where schemaname='public' and not rowsecurity"))[0].n, 0, "row level security on every table"); await l.close();
 });
