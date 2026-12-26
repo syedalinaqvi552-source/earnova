@@ -3,6 +3,7 @@ export const REFERRAL_LINKS: { platform: string; url: string }[] = [
   { platform: "micro1", url: "https://refer.micro1.ai/referral/jobs?referralCode=5470c1df-8f0c-48ac-86bc-8a7dbca4c34f&utm_source=referral&utm_medium=share&utm_campaign=job_referral" },
   { platform: "claru", url: "https://app.claru.ai/signup?ref=qp39pnkk" },
   { platform: "braintrust", url: "https://app.usebraintrust.com/r/14d954f6ae4501f7836f841390832a31/" },
+  { platform: "adwa", url: "https://adwadatasolutions.com/signup?ref=WJUHZTFC" },
 ];
 /** The listing the owner wants first in a category, labelled "Our pick". Change it later in Admin > Categories. */
 export const TOP_PICKS: Record<string, string> = { "ai-training-jobs": "micro1" };
