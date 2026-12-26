@@ -44,7 +44,7 @@ async function connect(): Promise<Driver> {
       end: () => pool.end(),
     };
   }
-  if (process.env.VERCEL) throw new Error("DATABASE_URL is required on serverless hosts. See README.md.");
+  if (process.env.VERCEL || process.env.RENDER) throw new Error("DATABASE_URL is required on hosts that do not keep files. See README.md.");
   const { PGlite } = await import("@electric-sql/pglite");
   const { mkdirSync } = await import("node:fs");
   const dir = process.env.PGLITE_DIR ?? ".data/pglite";

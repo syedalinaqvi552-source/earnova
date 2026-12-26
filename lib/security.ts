@@ -1,3 +1,4 @@
+import { ipFrom } from "./env";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -78,8 +79,7 @@ export const appSecret = () =>
   });
 
 export async function clientIp() {
-  const h = await headers();
-  return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
+  return ipFrom(await headers());
 }
 /** Anonymous visitor id. `daily` rotates each day so page views cannot be linked over time. */
 export async function visitorId(daily = true) {

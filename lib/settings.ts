@@ -1,3 +1,4 @@
+import { publicUrl } from "./env";
 import { q } from "./db";
 import { cached, bust } from "./cache";
 
@@ -59,4 +60,4 @@ export async function setSetting(key: string, value: string) {
   bust();
 }
 export const siteUrl = () =>
-  (process.env.SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");
+  publicUrl() || "http://localhost:3000";

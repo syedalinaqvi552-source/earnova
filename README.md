@@ -67,6 +67,17 @@ Neon works the same way: copy its pooled connection string. Row level security i
 
 **Check the hosting plan before you earn from the site.** Vercel's free Hobby plan is limited to personal, non-commercial use, and advertising or affiliate links count as commercial. Read the current terms and either upgrade or host elsewhere before turning monetization on. Free tiers also have size limits and may pause an idle database.
 
+### Or deploy on Render with a free address
+
+`render.yaml` sets this up. Render's free database is deleted after about a month, so use a Neon database.
+
+1. Create a free project at neon.com in **Frankfurt** and copy its pooled connection string.
+2. Open `https://render.com/deploy?repo=` followed by this repository's address, and sign in.
+3. Fill in `DATABASE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10 characters or more), then deploy. The secrets are generated for you.
+4. Sign in at `/login`, then delete `ADMIN_PASSWORD` under **Environment**.
+
+The site uses its `onrender.com` address until you set `SITE_URL`. Free services sleep after 15 minutes without visitors, so the next visit is slow. Upkeep runs by itself about once a day while the site is awake. Each push to `main` deploys again and applies new migrations.
+
 ### Update a site that is already online
 
 Back up the database, then run this with `DATABASE_URL` set to it **before** you deploy the new version:

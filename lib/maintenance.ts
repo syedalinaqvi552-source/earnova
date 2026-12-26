@@ -25,6 +25,13 @@ export async function runMaintenance() {
   return { campaignsExpired: expired.length, sponsorshipsEnded: sponsored.length, referralsSettled: referrals, commissionsApproved: commissions, sponsorCampaignsEnded: sponsors, offersEnded: offers, reports, needReverification: stale.length, links };
 }
 
+/** Runs upkeep at most once in 20 hours, even if several servers ask at the same time. */
+export async function runDaily() {
+  const [due] = await q(`insert into settings (key, value) values ('_upkeep_at', extract(epoch from now())::bigint::text)
+    on conflict (key) do update set value = excluded.value where settings.value::bigint < extract(epoch from now()) - 72000 returning key`);
+  return due ? runMaintenance() : null;
+}
+
 type Slim = { id: number; name: string; website_url: string };
 const SHARED = new Set(["google.com", "amazon.com", "facebook.com", "apple.com", "youtube.com", "tiktok.com"]);
 /** Groups listings that share a domain or a near-identical name. */

@@ -1,3 +1,4 @@
+import { ipFrom } from "../lib/env";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCsv, toCsv } from "../lib/csv";
@@ -58,6 +59,11 @@ test("finder enforces hard limits", () => {
 test("finder limits each category", () => assert.equal(rank(Array.from({ length: 9 }, (_, i) => ({ platform: { ...P, id: i }, score: 5, reasons: [], cautions: [] }))).length, 3));
 test("passwords hash and verify", async () => { const h = await hashPassword("correct horse"); assert.ok(await verifyPassword("correct horse", h)); assert.ok(!(await verifyPassword("wrong", h))); assert.ok(!h.includes("correct")); });
 test("disposable email detection", () => { assert.ok(isDisposable("a@Mailinator.com")); assert.ok(!isDisposable("a@example.com")); });
+
+test("visitor address cannot be spoofed on Render", () => {
+  const h = new Headers({ "x-real-ip": "1.1.1.1", "x-forwarded-for": "2.2.2.2, 9.9.9.9", "cf-connecting-ip": "3.3.3.3" });
+  assert.equal(ipFrom(h, true), "3.3.3.3"); assert.equal(ipFrom(h, false), "1.1.1.1"); h.delete("cf-connecting-ip"); assert.equal(ipFrom(h, true), "9.9.9.9");
+});
 
 test("seed data is consistent", () => {
   const codes = new Set(COUNTRIES.map((c) => c[0])), slugs = new Set(CATEGORIES.map((c) => c.slug)), seen = new Set<string>();

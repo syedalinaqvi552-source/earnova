@@ -1,3 +1,4 @@
+import { publicUrl } from "./env";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import { one, type Row } from "./db";
@@ -51,4 +52,4 @@ export const conversionStatus = (v: string): "pending" | "confirmed" | "reversed
   if (["reversed", "rejected", "declined", "cancelled", "canceled", "chargeback", "refunded", "2", "-1"].includes(s)) return "reversed";
   return null;
 };
-export const ownDomain = () => domainOf(process.env.SITE_URL ?? "");
+export const ownDomain = () => domainOf(publicUrl());

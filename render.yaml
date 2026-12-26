@@ -1,0 +1,25 @@
+# Render Blueprint. The database lives on Neon, because Render's free database is deleted after about a month.
+services:
+  - type: web
+    name: earnova
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci --include=dev && npm run db:setup && npm run build
+    startCommand: npm start
+    # A static file, so health checks do not keep the database awake.
+    healthCheckPath: /img/ai.webp
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: APP_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true

@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { setup } from "@/db/setup";
 // Safe to run more than once: tables use "if not exists" and seed data only loads into an empty database.
+if (!process.env.DATABASE_URL && process.env.RENDER) { console.error("Add DATABASE_URL (your Neon connection string) under Environment, then deploy again."); process.exit(1); }
 if (!process.env.DATABASE_URL) { console.log("DATABASE_URL is not set, so the app will create its embedded database on first start."); process.exit(0); }
 const d = await db();
 await setup(d);
