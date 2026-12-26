@@ -115,6 +115,10 @@ test("a sponsor pays once and the campaign starts, then refunds end it", async (
 });
 test("sponsorship and commissions leave listings and the finder alone", () => { const s = readFileSync("lib/recommend.ts", "utf8"); assert.ok(!/sponsor|affiliate|monetized|commission/i.test(s)); const p = readFileSync("lib/platforms.ts", "utf8"); assert.ok(!/order by[^`"]*(sponsored|affiliate|monetized)/i.test(p)); });
 
+test("the owner's referral links are valid and active on their listings", async () => {
+  const { REFERRAL_LINKS } = await import("@/db/seed/links");
+  for (const l of REFERRAL_LINKS) { assert.equal(T.checkDestination(l.url, [], "earnova.test"), "", l.platform); const p = (await one<{ id: number; domain: string }>("select id, domain from platforms where slug = $1", [l.platform]))!; assert.ok(new URL(l.url).hostname.endsWith(p.domain), l.platform); assert.equal((await T.activeLink(p.id, "PK", false))!.url, l.url); }
+});
 test("partner links are validated", () => {
   const bad = ["http://track.example/a", "https://user:pw@track.example", "https://track.example:8443/", "https://127.0.0.1/", "https://localhost/", "javascript:alert(1)", "https://bit.ly/x", "https://evil.example/", "https://track.example.evil.example/", "https://earnova.test/go/x", "nonsense"];
   for (const u of bad) assert.ok(T.checkDestination(u, ["track.example"], "earnova.test"), u);

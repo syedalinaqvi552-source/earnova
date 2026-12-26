@@ -6,6 +6,7 @@ import { COUNTRIES } from "./seed/countries";
 import { AI_PICKS, PLATFORMS, CODE, CHECKED } from "./seed/platforms";
 import { CAMPAIGNS } from "./seed/campaigns";
 import { POSTS } from "./seed/posts";
+import { REFERRAL_LINKS } from "./seed/links";
 import { slugify, domainOf, searchText, derivePros, deriveCons } from "@/lib/listing";
 import { hashPassword } from "@/lib/password";
 import { migrate } from "@/lib/migrate";
@@ -78,6 +79,8 @@ async function seed(q: Query) {
     platId[row.slug] = r.id;
     for (const [i, s] of slugs.entries()) await q("insert into platform_categories values ($1,$2,$3)", [r.id, catId[s], i === 0]);
   }
+  for (const l of REFERRAL_LINKS)
+    await q("insert into affiliate_links (name, platform_id, kind, url, status) values ($1,$2,'referral',$3,'active')", [`${l.platform} invite link`, platId[l.platform], l.url]);
   for (const c of CAMPAIGNS)
     await q(`insert into campaigns (title,platform_id,url,rate_text,networks,source_note,checked_at,expires_at) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
       [c.title, platId[c.platform], c.url, c.rate, [], c.note, c.checked, c.expires]);
