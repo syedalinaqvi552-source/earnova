@@ -9,6 +9,7 @@ import { Header } from "@/components/chrome";
 import { ActionForm, Beacon, Consent, ConsentLink, Submit } from "@/components/client";
 import { consentState } from "@/lib/ad-plan";
 import { AdSlot } from "@/components/ad-slot";
+import { EarnovaAds } from "@/components/earnova-ads";
 import { AdSenseTag } from "@/components/adsense-tag";
 import { Fx } from "@/components/fx";
 import { Mark } from "@/components/icons";
@@ -48,8 +49,10 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <div className="aurora" aria-hidden><i /><i /><i /></div>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-neon focus:px-4 focus:py-2 focus:text-night">Skip to content</a>
         {s.announcement && <p className="bg-violet-soft px-5 py-2 text-center text-sm font-semibold text-violet">{s.announcement}</p>}
+        {consent.slots > 0 && <EarnovaAds place="top" slots={consent.slots} frameOrigin={consent.frameOrigin} />}
         <Header user={user && { name: user.name, role: user.role }} unread={unread} />
         <main id="main" className="flex-1">{children}</main>
+        {consent.slots > 0 && <EarnovaAds place="bottom" slots={consent.slots} frameOrigin={consent.frameOrigin} />}
         <div className="wrap"><AdSlot placement="footer" className="!mt-20 !mb-0" /></div>
         <footer className="dark relative mt-28 overflow-hidden border-t border-line bg-night text-[15px] text-[#c9bde4]">
           <div className="pointer-events-none absolute -top-72 left-1/2 h-[480px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,.45),transparent)]" aria-hidden />

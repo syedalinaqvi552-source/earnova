@@ -185,3 +185,8 @@ test("outside units run in a page that is kept apart from the site", async () =>
   const html = A.unitHtml({ network: "adsterra", unit_id: "a".repeat(32), unit_format: "banner", script_host: "www.highperformanceformat.com", width: 320, height: 50 });
   assert.match(html, /name="color-scheme" content="light"/); assert.match(html, /https:\/\/www\.highperformanceformat\.com\/a{32}\/invoke\.js/);
 });
+test("the owner's built-in units come only from the approved host and known names", async () => {
+  const U = await import("@/lib/earnova-units");
+  for (const n of ["wide", "mobile", "square", "native", "extra"]) { const h = U.bundleHtml(n)!; assert.ok([...h.matchAll(/src="https:\/\/([^/"]+)/g)].every((m) => m[1] === U.UNIT_HOST), n); assert.match(h, /earnova-ad:/); }
+  for (const n of ["", "toString", "constructor", "nope"]) assert.equal(U.bundleHtml(n), null);
+});
