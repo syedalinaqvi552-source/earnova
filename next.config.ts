@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
+// Netlify also serves each deploy at a second address, such as main--name.netlify.app. Advertisements run there, away from the site.
+const second = process.env.NETLIFY ? [process.env.DEPLOY_PRIME_URL, process.env.DEPLOY_URL].find((u) => u?.startsWith("https://") && u !== process.env.URL) ?? "" : "";
 const config: NextConfig = {
-  env: { DEPLOY_HOST: process.env.NETLIFY ? "netlify" : "", DEPLOY_URL_BUILT: (process.env.NETLIFY && process.env.URL) || "" },
+  env: { AD_ORIGIN_BUILT: second, DEPLOY_HOST: process.env.NETLIFY ? "netlify" : "", DEPLOY_URL_BUILT: (process.env.NETLIFY && process.env.URL) || "" },
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   outputFileTracingIncludes: { "/*": ["./db/schema.sql", "./db/migrations/*.sql"] },
   poweredByHeader: false,
@@ -20,12 +22,12 @@ const config: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
         ],
       },
+      { source: "/((?!frame/).*)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] }, // /frame sets its own rule
       { source: "/img/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
     ];
   },

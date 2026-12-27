@@ -33,7 +33,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }, // lets Google confirm ownership before any ad is shown
   };
 }
-const theme = `try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}`;
+// Netlify writes a comment and blank lines into the head. React reads blank lines there as a mismatch (error 418), so they go first.
+const theme = `[].slice.call(document.head.childNodes).forEach(function(n){if(n.nodeType===3)n.remove()});try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}`;
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const [s, user, cats, countries, consent] = await Promise.all([getSettings(), getUser(), getCategories(), getCountries(), consentState()]);

@@ -7,6 +7,9 @@ const provided = () => HOST === "netlify" ? process.env.URL || process.env.DEPLO
 /** The configured public address, or the one the host provides. Empty when neither is known. */
 export const publicUrl = () => (process.env.SITE_URL || provided() || "").replace(/\/$/, "");
 
+/** A second address of this same site, used only to keep advertising scripts apart from it. Empty when the host gives none. */
+export const adOrigin = () => { try { const o = new URL(process.env.AD_FRAME_ORIGIN || process.env.AD_ORIGIN_BUILT || "").origin; return publicUrl() && new URL(publicUrl()).origin === o ? "" : o; } catch { return ""; } };
+
 /** Reads the visitor's address from the one header each host always sets itself, so visitors cannot fake it. */
 export const ipFrom = (h: Pick<Headers, "get">, host = HOST) =>
   host === "netlify" ? h.get("x-nf-client-connection-ip") ?? "unknown"

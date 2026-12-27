@@ -177,3 +177,11 @@ test("the owner can reset the admin login from the environment, once per change"
   assert.ok(!(await one<{ value: string }>("select value from settings where key = '_admin_login'"))!.value.includes("second"));
   process.env.ADMIN_EMAIL = old.e ?? ""; process.env.ADMIN_PASSWORD = old.p ?? "";
 });
+test("outside units run in a page that is kept apart from the site", async () => {
+  const E = await import("@/lib/env"), A = await import("@/lib/ads"), old = { a: process.env.AD_FRAME_ORIGIN, s: process.env.SITE_URL };
+  process.env.SITE_URL = "https://site.example"; process.env.AD_FRAME_ORIGIN = "https://site.example/"; assert.equal(E.adOrigin(), "", "the site's own address is never used");
+  process.env.AD_FRAME_ORIGIN = "https://main--site.example/x"; assert.equal(E.adOrigin(), "https://main--site.example"); process.env.AD_FRAME_ORIGIN = "nonsense"; assert.equal(E.adOrigin(), "");
+  for (const [k, v] of [["AD_FRAME_ORIGIN", old.a], ["SITE_URL", old.s]] as const) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  const html = A.unitHtml({ network: "adsterra", unit_id: "a".repeat(32), unit_format: "banner", script_host: "www.highperformanceformat.com", width: 320, height: 50 });
+  assert.match(html, /name="color-scheme" content="light"/); assert.match(html, /https:\/\/www\.highperformanceformat\.com\/a{32}\/invoke\.js/);
+});

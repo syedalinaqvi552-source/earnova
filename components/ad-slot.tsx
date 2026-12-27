@@ -1,6 +1,6 @@
 import { TopBanner } from "./top-banner";
-import { adFor } from "@/lib/ad-plan";
-import { unitHtml } from "@/lib/ads";
+import { AdFrame } from "./ad-frame";
+import { adFor, frameFor } from "@/lib/ad-plan";
 import type { Row } from "@/lib/db";
 import { AdSense } from "./adsense";
 import { Seen } from "./seen";
@@ -16,7 +16,7 @@ const Direct = ({ ad }: { ad: Row }) => (
 export async function AdSlot({ placement, className = "" }: { placement: string; className?: string }) {
   const p = await adFor(placement);
   if (!p) return null;
-  const { ad, backup } = p;
+  const { ad, backup } = p, frame = await frameFor(ad.id);
   if (placement === "home-middle" && ad.network === "adsterra" &&
       ad.unit_format === "banner" && Number(ad.width) <= 728 && Number(ad.height) <= 90) {
     return (
@@ -25,9 +25,7 @@ export async function AdSlot({ placement, className = "" }: { placement: string;
           className="no-print relative z-10 mx-auto pt-1 pb-1 text-center" style={{ width: Number(ad.width) }}>
           <Seen kind="ad" id={ad.id} place={placement}>
             <p className="text-[10px] leading-4 text-muted">Advertisement</p>
-            <iframe title="Advertisement" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-              className="block border-0" width={Number(ad.width)} height={Number(ad.height)}
-              srcDoc={unitHtml(ad)} />
+            <AdFrame {...frame} width={Number(ad.width)} height={Number(ad.height)} />
           </Seen>
         </aside>
       </TopBanner>
@@ -41,7 +39,7 @@ export async function AdSlot({ placement, className = "" }: { placement: string;
         {ad.network === "direct" ? <Direct ad={ad} />
           : ad.network === "adsense" ? <AdSense client={p.client} slot={ad.adsense_slot} height={Math.max(ad.height, p.minHeight)}>{backup && <Direct ad={backup} />}</AdSense>
           // The frame may open the advertiser in a new tab after a click. It cannot redirect or cover this page, or read its data.
-          : <iframe title="Advertisement" loading="lazy" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" className="mx-auto mb-4 block max-w-full border-0" style={{ height: ad.height, width: ad.width }} srcDoc={unitHtml(ad)} />}
+          : <AdFrame {...frame} width={ad.width} height={ad.height} className="mx-auto mb-4" />}
       </Seen>
     </aside>
   );

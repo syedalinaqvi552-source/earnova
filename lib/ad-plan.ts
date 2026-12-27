@@ -5,6 +5,7 @@ import { adsenseTag, allowedNetworks, chooseAd, OUTSIDE, region, type Visitor } 
 import { getSettings } from "./settings";
 import { geoCountry, visitorId } from "./security";
 import { deviceOf } from "./tracking";
+import { adOrigin } from "./env";
 
 export const getVisitor = cache(async (): Promise<Visitor> => {
   const h = await headers(), jar = await cookies();
@@ -15,6 +16,13 @@ export async function consentState() {
   const [s, v] = await Promise.all([getSettings(), getVisitor()]), on = OUTSIDE.filter((n) => s[`ads_${n}`] === "1" && (n !== "adsense" || s.adsense_client));
   const google = region(v.country) === "europe" && s.cmp === "google" && on.length === 1 && on[0] === "adsense";
   return { needed: s.ads_master === "1" && on.length > 0 && !v.gpc && !google, gpc: v.gpc, us: region(v.country) === "us", tag: adsenseTag(s, v) };
+}
+/** The address the visitor typed. */
+export const hostOf = async () => { const h = await headers(); return (h.get("x-forwarded-host") ?? h.get("host") ?? "").toLowerCase(); };
+/** Where a unit's frame is served, and whether that is a different address from the page around it. */
+export async function frameFor(id: number) {
+  const own = adOrigin(), apart = !!own && new URL(own).host !== (await hostOf());
+  return { src: `${apart ? own : ""}/frame/${id}`, own: apart };
 }
 const LAYOUT = ["footer", "newsletter"]; // these two are part of every page, so their space is set aside first
 

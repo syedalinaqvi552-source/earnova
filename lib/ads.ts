@@ -43,7 +43,9 @@ export function unitHtml(a: Row) {
   const body = a.network === "monetag" ? `<script async data-zone="${id}" src="${src("tag.min.js")}"></script>`
     : a.unit_format === "native" ? `<script async data-cfasync="false" src="${src(`${id}/invoke.js`)}"></script><div id="container-${id}"></div>`
         : `<script>atOptions={key:"${id}",format:"iframe",height:${Number(a.height)},width:${Number(a.width)},params:{}}</script><script data-cfasync="false" src="${src(a.script_host === "bauval.org" ? `22/${id}` : `${id}/invoke.js`)}"></script>`;
-  return `<!doctype html><meta charset="utf-8"><style>body{margin:0;display:grid;place-items:center;overflow:hidden}</style>${body}`;
+  // The page is dark and the unit is light. Naming the same scheme on both sides keeps the frame transparent instead of white.
+  const report = `(()=>{let n=0;const say=(m)=>parent.postMessage("earnova-ad:"+m,"*"),big=(e)=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1},t=setInterval(()=>{const f=[...document.querySelectorAll("iframe,img,a,ins,video,canvas,object,embed,#container-${id} *")].some(big);if(f)say("filled");else if(++n===${a.network === "monetag" ? 30 : 12})say("empty");else return;clearInterval(t)},500)})()`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light"><title>Advertisement</title><style>html,body{margin:0;background:transparent;overflow:hidden}body{display:grid;place-items:center}</style></head><body><script>${report}</script>${body}</body></html>`;
 }
 /** Chooses what to show in one position. `seen` holds today's views for this visitor. */
 export function chooseAd(place: Row | undefined, ads: Row[], nets: Network[], v: Visitor, seen: Record<string, number>, rand = Math.random): { ad: Row; backup?: Row } | null {
