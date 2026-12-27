@@ -42,7 +42,7 @@ export function unitHtml(a: Row) {
   const src = (p: string) => `https://${String(a.script_host).toLowerCase()}/${p}`, id = String(a.unit_id);
   const body = a.network === "monetag" ? `<script async data-zone="${id}" src="${src("tag.min.js")}"></script>`
     : a.unit_format === "native" ? `<script async data-cfasync="false" src="${src(`${id}/invoke.js`)}"></script><div id="container-${id}"></div>`
-    : `<script>atOptions={key:"${id}",format:"iframe",height:${Number(a.height)},width:${Number(a.width)},params:{}}</script><script src="${src(`${id}/invoke.js`)}"></script>`;
+        : `<script>atOptions={key:"${id}",format:"iframe",height:${Number(a.height)},width:${Number(a.width)},params:{}}</script><script data-cfasync="false" src="${src(a.script_host === "bauval.org" ? `22/${id}` : `${id}/invoke.js`)}"></script>`;
   return `<!doctype html><meta charset="utf-8"><style>body{margin:0;display:grid;place-items:center;overflow:hidden}</style>${body}`;
 }
 /** Chooses what to show in one position. `seen` holds today's views for this visitor. */
