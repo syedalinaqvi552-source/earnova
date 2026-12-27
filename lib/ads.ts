@@ -23,6 +23,8 @@ export function allowedNetworks(s: Settings, v: Visitor): Network[] {
   });
   return [...(s.ads_direct === "1" ? (["direct"] as const) : []), ...(s.ads_mix === "1" ? out : out.slice(0, 1))];
 }
+/** Whether Google's site code may load. Europe waits for Google's certified message, and a refusal is respected everywhere. */
+export const adsenseTag = (s: Settings, v: Visitor) => !!s.adsense_client && v.consent !== "essential" && !v.gpc && (region(v.country) !== "europe" || s.cmp === "google");
 export const hosts = (n: "adsterra" | "monetag") => (process.env[`${n.toUpperCase()}_SCRIPT_HOSTS`] ?? (n === "adsterra" ? "www.highperformanceformat.com" : "")).toLowerCase().split(/[\s,]+/).filter((h) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h));
 /** Returns a problem, or "" when the unit can run. */
 export function unitProblem(a: Row): string {

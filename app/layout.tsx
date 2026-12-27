@@ -9,6 +9,7 @@ import { Header } from "@/components/chrome";
 import { ActionForm, Beacon, Consent, ConsentLink, Submit } from "@/components/client";
 import { consentState } from "@/lib/ad-plan";
 import { AdSlot } from "@/components/ad-slot";
+import { AdSenseTag } from "@/components/adsense-tag";
 import { Fx } from "@/components/fx";
 import { Mark } from "@/components/icons";
 import { JsonLd } from "@/components/ui";
@@ -61,6 +62,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           <div className="wrap flex flex-wrap justify-between gap-3 border-t border-white/10 py-6 text-sm"><span>© {new Date().getFullYear()} {s.legal_entity || s.site_name}</span><ConsentLink us={consent.us} /></div>
         </footer>
         <Consent needed={consent.needed} gpc={consent.gpc} />
+        {consent.tag && <AdSenseTag client={s.adsense_client} />}
         <Beacon />
         <Fx />
         <JsonLd data={{ "@context": "https://schema.org", "@graph": [{ "@type": "Organization", "@id": `${siteUrl()}/#org`, name: s.site_name, url: siteUrl(), logo: `${siteUrl()}/icon.svg`, sameAs: social.map(([k]) => s[k]) }, { "@type": "WebSite", url: siteUrl(), name: s.site_name, publisher: { "@id": `${siteUrl()}/#org` }, potentialAction: { "@type": "SearchAction", target: `${siteUrl()}/opportunities?q={query}`, "query-input": "required name=query" } }] }} />

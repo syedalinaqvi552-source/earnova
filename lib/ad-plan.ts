@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { q, type Row } from "./db";
-import { allowedNetworks, chooseAd, OUTSIDE, region, type Visitor } from "./ads";
+import { adsenseTag, allowedNetworks, chooseAd, OUTSIDE, region, type Visitor } from "./ads";
 import { getSettings } from "./settings";
 import { geoCountry, visitorId } from "./security";
 import { deviceOf } from "./tracking";
@@ -14,7 +14,7 @@ export const getVisitor = cache(async (): Promise<Visitor> => {
 export async function consentState() {
   const [s, v] = await Promise.all([getSettings(), getVisitor()]), on = OUTSIDE.filter((n) => s[`ads_${n}`] === "1" && (n !== "adsense" || s.adsense_client));
   const google = region(v.country) === "europe" && s.cmp === "google" && on.length === 1 && on[0] === "adsense";
-  return { needed: s.ads_master === "1" && on.length > 0 && !v.gpc && !google, gpc: v.gpc, us: region(v.country) === "us" };
+  return { needed: s.ads_master === "1" && on.length > 0 && !v.gpc && !google, gpc: v.gpc, us: region(v.country) === "us", tag: adsenseTag(s, v) };
 }
 const LAYOUT = ["footer", "newsletter"]; // these two are part of every page, so their space is set aside first
 

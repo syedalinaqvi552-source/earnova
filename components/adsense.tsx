@@ -1,5 +1,4 @@
 "use client";
-import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 /** A responsive AdSense unit. If Google has nothing to show, `children` takes its place. */
 export function AdSense({ client, slot, height, children }: { client: string; slot: string; height: number; children?: React.ReactNode }) {
@@ -12,7 +11,7 @@ export function AdSense({ client, slot, height, children }: { client: string; sl
     return () => o.disconnect();
   }, []);
   return (
-    <div style={{ minHeight: height }}><Script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`} crossOrigin="anonymous" strategy="lazyOnload" />
+    <div style={{ minHeight: height }}><script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`} crossOrigin="anonymous" />
       <ins ref={ref} className="adsbygoogle" style={{ display: empty ? "none" : "block", minHeight: height }} data-ad-client={client} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true" />{empty && children}</div>
   );
 }
