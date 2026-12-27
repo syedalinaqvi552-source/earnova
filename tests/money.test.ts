@@ -167,3 +167,13 @@ test("an older database is upgraded without losing balances, and only once", asy
   assert.equal(Number((await d.q("select sum(amount) s from commissions where status = 'approved' and withdrawal_id is null"))[0].s), 5); const a = (await d.q("select * from ads"))[0]; assert.equal(a.enabled, false); assert.equal(a.embed_code, "");
   assert.equal((await d.q("select count(*)::int n from pg_tables where schemaname='public' and not rowsecurity"))[0].n, 0, "row level security on every table"); await l.close();
 });
+test("the owner can reset the admin login from the environment, once per change", async () => {
+  const { ensureAdmin } = await import("@/db/setup"), { verifyPassword, hashPassword } = await import("@/lib/password"), old = { e: process.env.ADMIN_EMAIL, p: process.env.ADMIN_PASSWORD };
+  const hash = async () => (await one<{ password_hash: string }>("select password_hash from users where email = 'locked@example.com' and role = 'admin' and status = 'active'"))!.password_hash;
+  process.env.ADMIN_EMAIL = " Locked@Example.com "; process.env.ADMIN_PASSWORD = "first-password-1"; await ensureAdmin(q); assert.ok(await verifyPassword("first-password-1", await hash()));
+  await q("update users set password_hash = $1, status = 'suspended' where email = 'locked@example.com'", [await hashPassword("changed-on-site-1")]); await ensureAdmin(q);
+  await q("update users set status = 'active' where email = 'locked@example.com'"); assert.ok(await verifyPassword("changed-on-site-1", await hash()), "the same pair is not applied twice");
+  process.env.ADMIN_PASSWORD = "second-password-2"; await ensureAdmin(q); assert.ok(await verifyPassword("second-password-2", await hash()));
+  assert.ok(!(await one<{ value: string }>("select value from settings where key = '_admin_login'"))!.value.includes("second"));
+  process.env.ADMIN_EMAIL = old.e ?? ""; process.env.ADMIN_PASSWORD = old.p ?? "";
+});

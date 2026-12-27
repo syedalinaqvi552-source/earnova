@@ -8,7 +8,7 @@ import { CAMPAIGNS } from "./seed/campaigns";
 import { POSTS } from "./seed/posts";
 import { NEXT_PICKS, REFERRAL_LINKS, TOP_PICKS, TRENDING_PINS } from "./seed/links";
 import { slugify, domainOf, searchText, derivePros, deriveCons } from "@/lib/listing";
-import { hashPassword } from "@/lib/password";
+import { hashPassword, verifyPassword } from "@/lib/password";
 import { migrate } from "@/lib/migrate";
 
 const conf = (x?: "v" | "e") => (x === "v" ? "verified" : x === "e" ? "estimated" : "unverified");
@@ -24,18 +24,24 @@ export async function setup(d: Driver) {
   await ensureAdmin(d.q);
 }
 
-async function ensureAdmin(q: Query) {
+/**
+ * Creates the first admin from ADMIN_EMAIL and ADMIN_PASSWORD. It also lets an owner who is locked out set a new password there:
+ * a pair is applied once, so a password changed later on the site is kept until the variables change again.
+ */
+export async function ensureAdmin(q: Query) {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const pw = process.env.ADMIN_PASSWORD;
   if (!email || !pw) return;
   if (pw.length < 10) throw new Error("ADMIN_PASSWORD must be at least 10 characters.");
-  const [exists] = await q("select 1 from users where role = 'admin' limit 1");
-  if (exists) return;
-  await q(
+  const pair = `${email}\n${pw}`, [last] = await q<{ value: string }>("select value from settings where key = '_admin_login'");
+  if (last && await verifyPassword(pair, last.value)) return;
+  const [u] = await q<{ id: number }>(
     `insert into users (email, name, password_hash, role, email_verified) values ($1,'Site owner',$2,'admin',true)
-     on conflict (email) do update set role = 'admin', password_hash = excluded.password_hash, email_verified = true`,
+     on conflict (email) do update set role = 'admin', status = 'active', password_hash = excluded.password_hash, email_verified = true returning id`,
     [email, await hashPassword(pw)]);
-  console.log(`Admin account ready: ${email}`);
+  await q("delete from sessions where user_id = $1", [u.id]);
+  await q("insert into settings (key, value) values ('_admin_login', $1) on conflict (key) do update set value = excluded.value", [await hashPassword(pair)]);
+  console.log("Admin account ready.");
 }
 
 /** Inserts many rows per request, so loading stays quick when the database is in another region. */

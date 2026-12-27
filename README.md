@@ -74,6 +74,8 @@ Neon works the same way: copy its pooled connection string. Row level security i
 3. Before deploying, add the environment variables `DATABASE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10 or more characters).
 4. Deploy. The build creates the tables, loads the directory and creates the admin account. Afterwards remove `ADMIN_PASSWORD`.
 
+Locked out? Set `ADMIN_EMAIL` and a new `ADMIN_PASSWORD`, then deploy again. Each new pair is applied once.
+
 Daily upkeep runs by itself through `netlify/functions/upkeep.mjs`. The free plan has a monthly credit limit and pauses the site when it is used up. Each production deploy uses credits, so group changes together.
 
 ### Or deploy on Render with a free address
