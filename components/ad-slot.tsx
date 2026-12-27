@@ -1,3 +1,4 @@
+import { TopBanner } from "./top-banner";
 import { adFor } from "@/lib/ad-plan";
 import { unitHtml } from "@/lib/ads";
 import type { Row } from "@/lib/db";
@@ -16,6 +17,22 @@ export async function AdSlot({ placement, className = "" }: { placement: string;
   const p = await adFor(placement);
   if (!p) return null;
   const { ad, backup } = p;
+  if (placement === "home-middle" && ad.network === "adsterra" &&
+      ad.unit_format === "banner" && Number(ad.width) <= 728 && Number(ad.height) <= 90) {
+    return (
+      <TopBanner width={Number(ad.width)}>
+        <aside aria-label="Advertisement" data-network="adsterra"
+          className="no-print relative z-10 mx-auto pt-1 pb-1 text-center" style={{ width: Number(ad.width) }}>
+          <Seen kind="ad" id={ad.id} place={placement}>
+            <p className="text-[10px] leading-4 text-muted">Advertisement</p>
+            <iframe title="Advertisement" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+              className="block border-0" width={Number(ad.width)} height={Number(ad.height)}
+              srcDoc={unitHtml(ad)} />
+          </Seen>
+        </aside>
+      </TopBanner>
+    );
+  }
   return (
     // The height is fixed before the advertisement loads, so the page does not jump, and the space around it prevents mistaken taps.
     <aside aria-label="Advertisement" data-network={ad.network} className={`card my-6 overflow-hidden bg-soft ${className}`}>
