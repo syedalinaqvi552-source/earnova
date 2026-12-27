@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
     ? { "google-adsense-account": s.adsense_client }
     : {}),
   monetag: "e35febdab4bc1cdcafe516e296442461",
-},, // lets Google confirm ownership before any ad is shown
+}, // lets Google confirm ownership before any ad is shown
   };
 }
 const theme = `try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}`;
