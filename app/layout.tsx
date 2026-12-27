@@ -25,7 +25,12 @@ export async function generateMetadata(): Promise<Metadata> {
     description: "A free global directory of online earning platforms. Search by country, skill and payout method, and see which details are verified.",
     openGraph: { type: "website", siteName: s.site_name }, twitter: { card: "summary_large_image" },
     verification: { google: s.google_verification || undefined, other: s.bing_verification ? { "msvalidate.01": s.bing_verification } : undefined },
-    other: s.adsense_client ? { "google-adsense-account": s.adsense_client } : undefined, // lets Google confirm ownership before any ad is shown
+    other: {
+  ...(s.adsense_client
+    ? { "google-adsense-account": s.adsense_client }
+    : {}),
+  monetag: "e35febdab4bc1cdcafe516e296442461",
+},, // lets Google confirm ownership before any ad is shown
   };
 }
 const theme = `try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}`;
