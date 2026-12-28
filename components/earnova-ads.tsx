@@ -1,31 +1,62 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { AdFrame } from "./ad-frame";
-import { PRIVATE } from "./adsense-tag";
+import { useEffect, useRef, useState } from "react";
 
-type Props = { slots: number; frameOrigin: string; place: "top" | "bottom" };
-/** The owner's own Adsterra units: one banner above the header, then a native unit and the optional extra unit below the content. */
-export function EarnovaAds({ slots, frameOrigin, place }: Props) {
-  const hidden = PRIVATE.test(usePathname()), [banner, setBanner] = useState<"wide" | "mobile" | null>(null), [extra, setExtra] = useState(false);
-  useEffect(() => {
-    if (place === "top") return setBanner(document.documentElement.clientWidth >= 760 ? "wide" : "mobile"); // decided in the browser, so the page always matches the server's version
-    if (slots < 3 || hidden) return;
-    try { if (sessionStorage.getItem("earnova_extra")) return; sessionStorage.setItem("earnova_extra", "1"); } catch { return; }
-    setExtra(true);
-  }, [place, slots, hidden]);
-  if (hidden || slots < 1) return null;
-  const at = (name: string) => ({ src: `${frameOrigin}/frame/${name}`, own: !!frameOrigin });
-  const label = <p className="text-[10px] leading-4 text-muted">Advertisement</p>;
-  if (place === "top") return (
-    <aside aria-label="Advertisement" data-network="adsterra" className="no-print relative z-10 mx-auto min-h-[74px] w-full pt-1 pb-1 text-center min-[760px]:min-h-[114px]">
-      {label}{banner && <AdFrame {...at(banner)} width={banner === "wide" ? 728 : 320} height={banner === "wide" ? 90 : 50} className="mx-auto" />}
-    </aside>
-  );
-  return (
-    <div className="no-print wrap">
-      {slots >= 2 && <aside aria-label="Advertisement" data-network="adsterra" className="card mt-20 overflow-hidden bg-soft px-4 pt-2 pb-4">{label}<AdFrame {...at("native")} width="100%" height={250} /></aside>}
-      {extra && <aside aria-label="Advertisement" data-network="adsterra" className="mt-8 text-center">{label}<AdFrame {...at("extra")} width={300} height={250} className="mx-auto" /></aside>}
-    </div>
-  );
+const sizes = { wide: [728,90], mobile: [320,50], square: [300,250] } as const;
+type Unit = keyof typeof sizes | "native" | "extra";
+const publicPage = /^\/(?:$|(?:category|country|platform|blog)\/[^/]+\/?$|(?:blog|categories|countries|campaigns|opportunities|offers|finder|partners|influencers|advertise|about|how-we-verify)\/?$)/;
+function Creative({unit,top,origin}:{origin:string;unit: Unit;top:boolean}) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [nativeHeight,resize] = useState(300);
+  useEffect(()=>{
+    
+    function receive(e:MessageEvent) {
+      if (!frame.current || e.source !== frame.current.contentWindow) return;
+      const box = frame.current.closest("aside");
+      if (box && e.data==="earnova-ad:empty") box.style.display="none";
+      const h = e.data?.nativeHeight;
+      if(unit === "native" && Number.isFinite(h) && h>0) resize(Math.min(1200,Math.ceil(h)));
+    }
+    window.addEventListener("message",receive);
+    return ()=>window.removeEventListener("message",receive);
+  },[unit]);
+  const [width,height] = unit === "native" ? ["100%",nativeHeight] : unit === "extra" ? ["100%",300] : sizes[unit];
+  return <aside aria-label="Advertisement" data-unit={unit} data-network="adsterra" className="no-print relative z-10 my-3 text-center">
+    <p className="mb-2 text-xs text-muted">Advertisement</p>
+    <iframe ref={frame} title="Advertisement" loading={top?"eager":"lazy"} sandbox={`allow-scripts allow-popups allow-popups-to-escape-sandbox${origin?" allow-same-origin":""}`} referrerPolicy="strict-origin-when-cross-origin" className="mx-auto block border-0" style={{width,height}} src={`${origin}/frame/bundle-${unit}`}/>
+  </aside>;
+}
+export function EarnovaAds({position,origin=""}:{origin?:string;position:"top"|"bottom"|"extra"}) {
+  const path = usePathname();
+  const box = useRef<HTMLDivElement>(null);
+  const [width,setWidth] = useState(0);
+  const [extra,setExtra] = useState(false);
+  const eligible = publicPage.test(path);
+  useEffect(()=>{
+    if(!eligible || !box.current) return;
+    const observer = new ResizeObserver(([entry])=>setWidth(Math.floor(entry.contentRect.width)));
+    observer.observe(box.current);
+    return ()=>observer.disconnect();
+  },[eligible]);
+  useEffect(()=>{
+    if(position!=="extra" || !eligible) return;
+    setExtra(false);
+    try {
+      if(sessionStorage.getItem("earnova-extra")) return;
+      const timer = setTimeout(()=>{
+        try { sessionStorage.setItem("earnova-extra","1"); setExtra(true); } catch {}
+      },5000);
+      return ()=>clearTimeout(timer);
+    } catch {}
+  },[position,path,eligible]);
+  if(!eligible) return null;
+  const top = position === "top";
+  const unit = top ? width>=728?"wide":width>=320?"mobile":"square"
+    : position==="extra"?"extra":/^\/(platform|blog)\//.test(path) && width>=320 ? "square":"native";
+  return <div ref={box} className="mx-auto w-full max-w-5xl">
+    {width>=300 && (position!=="extra" || extra) && <>
+      {position==="extra" && <button type="button" className="btn btn-line btn-sm" onClick={()=>setExtra(false)}>Close ad</button>}
+      <Creative key={path+unit} unit={unit} top={top} origin={origin}/>
+    </>}
+  </div>;
 }
