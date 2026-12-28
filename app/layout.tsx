@@ -44,15 +44,16 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const social = ([["social_x", "X"], ["social_instagram", "Instagram"], ["social_youtube", "YouTube"], ["social_linkedin", "LinkedIn"]] as const).filter(([k]) => s[k]);
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: theme }} /></head>
+      <head><meta name="mitgo-verification" content="ab44daf8-940a-4734-9d35-28afc9b2a2e1" /><script dangerouslySetInnerHTML={{ __html: theme }} /></head>
       <body className="flex min-h-screen flex-col">
         <div className="aurora" aria-hidden><i /><i /><i /></div>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-neon focus:px-4 focus:py-2 focus:text-night">Skip to content</a>
         {s.announcement && <p className="bg-violet-soft px-5 py-2 text-center text-sm font-semibold text-violet">{s.announcement}</p>}
-        {consent.slots > 0 && <EarnovaAds place="top" slots={consent.slots} frameOrigin={consent.frameOrigin} />}
+        {consent.slots >= 1 && <EarnovaAds origin={consent.frameOrigin} position="top" />}
         <Header user={user && { name: user.name, role: user.role }} unread={unread} />
         <main id="main" className="flex-1">{children}</main>
-        {consent.slots > 0 && <EarnovaAds place="bottom" slots={consent.slots} frameOrigin={consent.frameOrigin} />}
+        {consent.slots >= 2 && <EarnovaAds origin={consent.frameOrigin} position="bottom" />}
+        {consent.slots >= 3 && <EarnovaAds origin={consent.frameOrigin} position="extra" />}
         <div className="wrap"><AdSlot placement="footer" className="!mt-20 !mb-0" /></div>
         <footer className="dark relative mt-28 overflow-hidden border-t border-line bg-night text-[15px] text-[#c9bde4]">
           <div className="pointer-events-none absolute -top-72 left-1/2 h-[480px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,.45),transparent)]" aria-hidden />
